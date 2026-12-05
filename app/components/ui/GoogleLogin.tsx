@@ -6,6 +6,7 @@ export const GoogleLogin = () => {
   const supabase = createClient();
 
   const handleLogin = async () => {
+    sessionStorage.setItem('wishmaker_resume_draft_after_google_login', '1');
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {

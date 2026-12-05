@@ -49,6 +49,9 @@ const getLocalDateValue = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+const DRAFT_STORAGE_KEY = 'yodhaai_draft_surprise';
+const RESUME_DRAFT_SESSION_KEY = 'wishmaker_resume_draft_after_google_login';
+
 const getOccasionTemplate = (eventType: EventType, name: string, senderName: string) => {
   switch (eventType as string) {
     case 'diwali':
@@ -177,29 +180,41 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
 
   // 💾 Restore Draft After Google Login Redirect
   useEffect(() => {
-    const savedDraft = localStorage.getItem('yodhaai_draft_surprise');
-    if (savedDraft) {
-      try {
-        const parsed = JSON.parse(savedDraft);
-        // This browser-only restore runs after hydration so it cannot cause server/client markup to diverge.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (parsed.eventType) setEventType(parsed.eventType);
-        if (parsed.name) setName(parsed.name);
-        if (parsed.senderName) setSenderName(parsed.senderName);
-        if (parsed.birthdayDate) setBirthdayDate(parsed.birthdayDate);
-        if (parsed.intro) setIntro(parsed.intro);
-        if (parsed.message) setMessage(parsed.message);
-        if (parsed.letter) setLetter(parsed.letter);
-        if (parsed.theme) setTheme(parsed.theme);
-        if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
-        if (parsed.photos) setPhotos(parsed.photos);
-        if (parsed.memories) setMemories(parsed.memories);
-        if (parsed.activeStep) setActiveStep(parsed.activeStep);
-      } catch (err) {
-        console.error("Failed to restore draft:", err);
-      }
+    if (isAuthLoading) return;
+
+    const shouldResumeDraft = sessionStorage.getItem(RESUME_DRAFT_SESSION_KEY) === '1';
+    sessionStorage.removeItem(RESUME_DRAFT_SESSION_KEY);
+    const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+
+    // A saved draft is only for the OAuth return path. A normal /create visit starts fresh.
+    if (!shouldResumeDraft || !user) {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      return;
     }
-  }, []);
+    if (!savedDraft) return;
+
+    try {
+      const parsed = JSON.parse(savedDraft);
+      // This browser-only restore runs after hydration so it cannot cause server/client markup to diverge.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (parsed.eventType) setEventType(parsed.eventType);
+      if (parsed.name) setName(parsed.name);
+      if (parsed.senderName) setSenderName(parsed.senderName);
+      if (parsed.birthdayDate) setBirthdayDate(parsed.birthdayDate);
+      if (parsed.intro) setIntro(parsed.intro);
+      if (parsed.message) setMessage(parsed.message);
+      if (parsed.letter) setLetter(parsed.letter);
+      if (parsed.theme) setTheme(parsed.theme);
+      if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
+      if (parsed.photos) setPhotos(parsed.photos);
+      if (parsed.memories) setMemories(parsed.memories);
+      if (parsed.activeStep) setActiveStep(parsed.activeStep);
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch (err) {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      console.error('Failed to restore draft:', err);
+    }
+  }, [isAuthLoading, user]);
 
   useEffect(() => {
     const fetchProfileAndSetUser = async (currentUser: any) => {
@@ -306,7 +321,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
       const draftData = {
         eventType, name, senderName, birthdayDate, intro, message, letter, theme, musicUrl, photos, memories, activeStep: 6
       };
-      localStorage.setItem('yodhaai_draft_surprise', JSON.stringify(draftData));
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
       setShowLoginModal(true);
       return;
     }
@@ -384,7 +399,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
       .eq('id', user.id);
       
     setUserProfile((prev: any) => ({ ...prev, surprises_created: (prev?.surprises_created || 0) + 1 }));
-    localStorage.removeItem('yodhaai_draft_surprise');
+    localStorage.removeItem(DRAFT_STORAGE_KEY);
     setGeneratedSlug(slug);
     setActiveStep(7); 
   };
