@@ -6,7 +6,7 @@ import type { EventType } from '../types/birthday';
 // ✅ Logo sahi jagah import kiya
 import { Logo } from '../components/ui/logo';
 
-const VALID_OCCASIONS: EventType[] = ['birthday', 'anniversary', 'rakshabandhan', 'valentines', 'christmas', 'newyear'];
+const VALID_OCCASIONS: EventType[] = ['birthday', 'anniversary', 'rakshabandhan', 'valentines', 'christmas', 'newyear', 'askout'];
 
 export default async function CreateSurprisePage({
   searchParams,

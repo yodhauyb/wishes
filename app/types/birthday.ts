@@ -14,7 +14,7 @@ export interface Memory {
 
 export type ThemeType = 'water' | 'vintage' | 'fairy' | 'anime' | 'tulips' | 'kawaii' | 'hearts' | 'midnight' | 'christmas' | 'newyear';
 // NAYA: Event Types add kiye hain
-export type EventType = 'birthday' | 'anniversary' | 'rakshabandhan' | 'valentines' | 'christmas' | 'newyear';
+export type EventType = 'birthday' | 'anniversary' | 'rakshabandhan' | 'valentines' | 'christmas' | 'newyear' | 'askout';
 
 export interface ThemeConfig {
   id: ThemeType;

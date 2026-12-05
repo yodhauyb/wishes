@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://www.wishmaker.sbs'),
 
   title: {
-    default: 'WishMaker - Create Digital Birthday & Anniversary Surprise Gifts',
+    default: 'WishMaker - Create Personal Digital Surprises',
     template: '%s | WishMaker',
   },
 
   description:
-    'Create personalized digital surprises for birthdays, anniversaries, Christmas and New Year. Add a message, photos and music, then share by link or QR code.',
+    'Create personalized digital surprises for birthdays, anniversaries, Christmas, New Year and thoughtful invitations. Add a message, photos and music, then share by link or QR code.',
 
   applicationName: 'WishMaker',
 
@@ -54,9 +54,9 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title: 'WishMaker | Personalized Birthday Surprises',
+    title: 'WishMaker | Personal Digital Surprises',
     description:
-      'Create a digital birthday surprise with your own message, photos, music and a shareable QR code.',
+      'Create a personalized birthday, holiday or thoughtful invitation with a message, photos, music and a shareable QR code.',
     url: 'https://www.wishmaker.sbs/',
     siteName: 'WishMaker',
     type: 'website',
@@ -73,8 +73,8 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: 'WishMaker | Birthday Surprises & QR Gifts',
-    description: 'Personalized birthday surprises with messages, photos, music and QR sharing.',
+    title: 'WishMaker | Personal Digital Surprises',
+    description: 'Personalized celebrations and thoughtful invitations with messages, photos, music and QR sharing.',
     images: ['/og.png'],
   },
 
@@ -98,7 +98,7 @@ export default function RootLayout({
         name: 'WishMaker',
         url: 'https://www.wishmaker.sbs/',
         description:
-          'Personalized digital birthday surprises with your message, photos, music and a shareable QR code.',
+          'Personalized digital celebrations and invitations with your message, photos, music and a shareable QR code.',
         inLanguage: 'en-IN',
       },
       {

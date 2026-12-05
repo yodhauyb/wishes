@@ -65,6 +65,13 @@ export const NameReveal: React.FC<NameRevealProps> = ({ name, onNext, eventType 
           sub: 'Here is to new beginnings and memories still to come. ✨',
           gradient: 'from-amber-200 via-yellow-300 to-orange-400'
         };
+      case 'askout':
+        return {
+          icon: '💌',
+          title: 'A NOTE FOR YOU,',
+          sub: 'A small invitation, with no pressure either way.',
+          gradient: 'from-rose-200 via-pink-300 to-violet-300'
+        };
       default: 
         return { 
           icon: '🎂', 

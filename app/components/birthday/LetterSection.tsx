@@ -21,6 +21,7 @@ export const LetterSection: React.FC<LetterSectionProps> = ({
       case 'anniversary': return '💍';
       case 'rakshabandhan': return '🏵️';
       case 'valentines': return '💌';
+      case 'askout': return '💌';
       default: return '🎂';
     }
   };

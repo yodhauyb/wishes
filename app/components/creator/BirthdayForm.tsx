@@ -2,7 +2,7 @@
 'use client';
 import Script from 'next/script'; // Razorpay script loader
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, ImageIcon, Calendar, BookOpen, 
@@ -44,6 +44,65 @@ const MUSIC_OPTIONS = [
   { id: 'none', label: '🔇 No Music (Silent)', url: '' }
 ];
 
+const getLocalDateValue = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const getOccasionTemplate = (eventType: EventType, name: string, senderName: string) => {
+  switch (eventType as string) {
+    case 'diwali':
+      return {
+        intro: 'Lighting up the sky and our favorite memories together... 🪔✨',
+        message: 'Happy Diwali! May this festival of lights bring endless joy, prosperity, and magical moments into your life. 🎇❤️',
+        letter: `Dear ${name},\n\nWishing you the brightest and happiest Diwali! 🪔✨\n\nJust like diyas light up the darkest night, your presence lights up my life every single day. Here are some of my favorite memories with you...`,
+      };
+    case 'anniversary':
+      return {
+        intro: 'Today marks another beautiful year together...',
+        message: 'Happy Anniversary! Thank you for the endless love, patience, and magic you bring into my life. ❤️',
+        letter: `My Dearest ${name},\n\nHappy Anniversary! 🥂\n\nEvery moment spent with you feels like a dream. Here's to a lifetime of memories...`,
+      };
+    case 'rakshabandhan':
+      return {
+        intro: 'Celebrating the most annoying yet most loving person!',
+        message: 'Happy Raksha Bandhan! Promise to always protect you (and steal your chocolates). 🏵️✨',
+        letter: `Dear ${name},\n\nHappy Rakhi! \n\nNo matter how much we fight, you will always be my first best friend...`,
+      };
+    case 'valentines':
+      return {
+        intro: 'To the one who holds my heart...',
+        message: "Happy Valentine's Day! You are my today and all of my tomorrows. 🌹",
+        letter: `My Love ${name},\n\nHappy Valentine's Day! ❤️\n\nWords fall short when I try to explain how much you mean to me...`,
+      };
+    case 'christmas':
+      return {
+        intro: 'A little Christmas magic, made just for you... 🎄✨',
+        message: 'Merry Christmas! Wishing you a day full of warmth, laughter, and moments worth keeping.',
+        letter: `Dear ${name},\n\nMerry Christmas! 🎄\n\nI made this little surprise to celebrate the memories we have shared and the lovely moments still to come. I hope your holiday is full of warmth, laughter, and joy.\n\nWith love`,
+      };
+    case 'newyear':
+      return {
+        intro: 'Here is to a fresh year and the memories we will make... ✨',
+        message: 'Happy New Year! May the year ahead bring you new adventures, happy surprises, and plenty of reasons to smile. 🎆',
+        letter: `Dear ${name},\n\nHappy New Year! 🎆\n\nBefore the new year begins, I wanted to thank you for being part of so many good memories. Here is to new adventures, more laughter, and making this next chapter unforgettable.\n\nWith love`,
+      };
+    case 'askout':
+      return {
+        intro: 'I wanted to ask you something, in a way that feels like us.',
+        message: `Hi ${name}, I really enjoy spending time with you. Would you like to go for a relaxed coffee or walk sometime? No pressure either way.`,
+        letter: `Hi ${name},\n\nI have really enjoyed getting to know you, and I wanted to ask if you would like to hang out sometime. Maybe coffee, a walk, or something you enjoy.\n\nThere is no pressure to say yes. It is completely okay if you would rather stay friends or need time to think.\n\nTake care,\n${senderName}`,
+        theme: 'hearts' as ThemeType,
+      };
+    default:
+      return {
+        intro: "Today is a very special day... Let's look back at our wonderful moments!",
+        message: 'Wishing you another year of infinite laughter, magic moments, and dreams coming true. 🎂',
+        letter: `Dear ${name},\n\nHappy Birthday! 🎂✨\n\nYou bring so much joy into my life...`,
+      };
+  }
+};
+
 export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initialEventType }) => {
   // 🔐 1. Auth States & User Profile
   const [user, setUser] = useState<any>(null);
@@ -51,21 +110,20 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [showLoginModal, setShowLoginModal] = useState(false);
   
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
   // 📝 2. Form States
   const [eventType, setEventType] = useState<EventType>(initialEventType);
   const [name, setName] = useState('Priya');
   const [senderName, setSenderName] = useState('Krishna');
-  const [birthdayDate, setBirthdayDate] = useState(
-    new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]
-  );
-  const [intro, setIntro] = useState("");
-  const [message, setMessage] = useState("");
-  const [letter, setLetter] = useState("");
+  const [birthdayDate, setBirthdayDate] = useState(getLocalDateValue);
+  const initialTemplate = getOccasionTemplate(initialEventType, 'Priya', 'Krishna');
+  const [intro, setIntro] = useState(initialTemplate.intro);
+  const [message, setMessage] = useState(initialTemplate.message);
+  const [letter, setLetter] = useState(initialTemplate.letter);
   
-  const [theme, setTheme] = useState<ThemeType>('water' as ThemeType);
+  const [theme, setTheme] = useState<ThemeType>(initialTemplate.theme || 'water');
   const [musicUrl, setMusicUrl] = useState(MUSIC_OPTIONS[0].url);
   const [customMusicInput, setCustomMusicInput] = useState('');
   const [isUploadingMusic, setIsUploadingMusic] = useState(false);
@@ -82,6 +140,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
   // 👇 PROMO CODE STATES 👇
   const [promoCode, setPromoCode] = useState('');
   const [discountApplied, setDiscountApplied] = useState(false);
+  const [currentTimestamp, setCurrentTimestamp] = useState(0);
 
   const handleApplyPromo = () => {
     if (promoCode.trim().toUpperCase() === 'YODHAAI') {
@@ -93,15 +152,41 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     }
   };
 
+  const handleOccasionChange = (nextEventType: EventType) => {
+    const template = getOccasionTemplate(nextEventType, name, senderName);
+    setEventType(nextEventType);
+    setIntro(template.intro);
+    setMessage(template.message);
+    setLetter(template.letter);
+    if (template.theme) setTheme(template.theme);
+  };
+
+  const handleRecipientNameChange = (nextName: string) => {
+    setName(nextName);
+    if (!name) return;
+    setIntro((current) => current.replaceAll(name, nextName));
+    setMessage((current) => current.replaceAll(name, nextName));
+    setLetter((current) => current.replaceAll(name, nextName));
+  };
+
+  const handleSenderNameChange = (nextSenderName: string) => {
+    setSenderName(nextSenderName);
+    if (!senderName) return;
+    setLetter((current) => current.replaceAll(senderName, nextSenderName));
+  };
+
   // 💾 Restore Draft After Google Login Redirect
   useEffect(() => {
     const savedDraft = localStorage.getItem('yodhaai_draft_surprise');
     if (savedDraft) {
       try {
         const parsed = JSON.parse(savedDraft);
+        // This browser-only restore runs after hydration so it cannot cause server/client markup to diverge.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         if (parsed.eventType) setEventType(parsed.eventType);
         if (parsed.name) setName(parsed.name);
         if (parsed.senderName) setSenderName(parsed.senderName);
+        if (parsed.birthdayDate) setBirthdayDate(parsed.birthdayDate);
         if (parsed.intro) setIntro(parsed.intro);
         if (parsed.message) setMessage(parsed.message);
         if (parsed.letter) setLetter(parsed.letter);
@@ -144,6 +229,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
       }
       
       setUserProfile(profile);
+      setCurrentTimestamp(Date.now());
       setIsAuthLoading(false);
     };
 
@@ -162,51 +248,13 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     return () => {
       authListener.subscription.unsubscribe();
     };
-  }, []);
+  }, [supabase]);
 
-  // 🎉 Occasion Templates (Including DIWALI Special!)
   useEffect(() => {
-    const savedDraft = localStorage.getItem('yodhaai_draft_surprise');
-    if (savedDraft && activeStep === 6) return;
-
-    switch (eventType as string) {
-      case 'diwali':
-        setIntro("Lighting up the sky and our favorite memories together... 🪔✨");
-        setMessage("Happy Diwali! May this festival of lights bring endless joy, prosperity, and magical moments into your life. 🎇❤️");
-        setLetter(`Dear ${name},\n\nWishing you the brightest and happiest Diwali! 🪔✨\n\nJust like diyas light up the darkest night, your presence lights up my life every single day. Here are some of my favorite memories with you...`);
-        break;
-      case 'anniversary':
-        setIntro("Today marks another beautiful year together...");
-        setMessage("Happy Anniversary! Thank you for the endless love, patience, and magic you bring into my life. ❤️");
-        setLetter(`My Dearest ${name},\n\nHappy Anniversary! 🥂\n\nEvery moment spent with you feels like a dream. Here's to a lifetime of memories...`);
-        break;
-      case 'rakshabandhan':
-        setIntro("Celebrating the most annoying yet most loving person!");
-        setMessage("Happy Raksha Bandhan! Promise to always protect you (and steal your chocolates). 🏵️✨");
-        setLetter(`Dear ${name},\n\nHappy Rakhi! \n\nNo matter how much we fight, you will always be my first best friend...`);
-        break;
-      case 'valentines':
-        setIntro("To the one who holds my heart...");
-        setMessage("Happy Valentine's Day! You are my today and all of my tomorrows. 🌹");
-        setLetter(`My Love ${name},\n\nHappy Valentine's Day! ❤️\n\nWords fall short when I try to explain how much you mean to me...`);
-        break;
-      case 'christmas':
-        setIntro('A little Christmas magic, made just for you... 🎄✨');
-        setMessage('Merry Christmas! Wishing you a day full of warmth, laughter, and moments worth keeping.');
-        setLetter(`Dear ${name},\n\nMerry Christmas! 🎄\n\nI made this little surprise to celebrate the memories we have shared and the lovely moments still to come. I hope your holiday is full of warmth, laughter, and joy.\n\nWith love`);
-        break;
-      case 'newyear':
-        setIntro('Here is to a fresh year and the memories we will make... ✨');
-        setMessage('Happy New Year! May the year ahead bring you new adventures, happy surprises, and plenty of reasons to smile. 🎆');
-        setLetter(`Dear ${name},\n\nHappy New Year! 🎆\n\nBefore the new year begins, I wanted to thank you for being part of so many good memories. Here is to new adventures, more laughter, and making this next chapter unforgettable.\n\nWith love`);
-        break;
-      default:
-        setIntro("Today is a very special day... Let's look back at our wonderful moments!");
-        setMessage("Wishing you another year of infinite laughter, magic moments, and dreams coming true. 🎂");
-        setLetter(`Dear ${name},\n\nHappy Birthday! 🎂✨\n\nYou bring so much joy into my life...`);
-        break;
-    }
-  }, [eventType, name]);
+    if (!userProfile?.created_at) return;
+    const timer = window.setInterval(() => setCurrentTimestamp(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [userProfile?.created_at]);
 
   // 🎵 Handle Custom MP3 File Upload to Supabase (with Live Preview & Auto-Play!)
   const handleMusicFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -301,6 +349,10 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
 
       if (insertError) {
         console.error("Supabase Save Error:", insertError);
+        if (finalData.eventType === 'askout') {
+          alert(`Could not save this invitation: ${insertError.message}`);
+          return;
+        }
         // Fallback: Agar 'diwali' event_type database constraint ki wajah se ruk raha hai, toh 'birthday' ke naam se save kar do!
         const { error: retryError } = await supabase
           .from('surprises')
@@ -422,21 +474,14 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     );
   }
 
-  if (!user) {
-    return (
-      <div className="flex justify-center items-center min-h-[60vh] w-full">
-        <GoogleLogin />
-      </div>
-    );
-  }
-
   // 👑 BOSS & 24-HOUR TRIAL LOGIC
-  const isBoss = user.email === adminEmail;
+  const isBoss = user?.email === adminEmail;
   const isPremium = userProfile?.is_premium;
   
-  const signupDate = new Date(userProfile?.created_at || Date.now());
-  const currentDate = new Date();
-  const diffInHours = (currentDate.getTime() - signupDate.getTime()) / (1000 * 3600);
+  const signupTimestamp = userProfile?.created_at ? Date.parse(userProfile.created_at) : 0;
+  const diffInHours = signupTimestamp && currentTimestamp
+    ? (currentTimestamp - signupTimestamp) / (1000 * 3600)
+    : 0;
   const isTrialActive = diffInHours <= 24;
   const trialHoursLeft = Math.max(0, Math.floor(24 - diffInHours));
 
@@ -568,7 +613,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
         {/* 🔥 GUEST WELCOME BANNER */}
         {!user && (
           <div className="bg-gradient-to-r from-amber-500/10 via-pink-500/10 to-rose-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
-            🪔 DIWALI SPECIAL: Design your surprise below for FREE! (No login required to preview)
+            ✨ Try the creator and preview for free. Sign in only when you&apos;re ready to save and share.
           </div>
         )}
 
@@ -612,8 +657,9 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                     { id: 'rakshabandhan', icon: '🏵️', label: 'Sibling / Bestie', color: 'bg-orange-500' },
                     { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600' },
                     { id: 'newyear', icon: '🎆', label: 'New Year', color: 'bg-amber-500' },
+                    { id: 'askout', icon: '💌', label: 'Ask Someone Out', color: 'bg-rose-500' },
                   ].map((event) => (
-                    <button key={event.id} onClick={() => setEventType(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
+                    <button key={event.id} onClick={() => handleOccasionChange(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
                       {event.badge && (
                         <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow">
                           {event.badge}
@@ -634,13 +680,18 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                 <h3 className="text-xl font-black flex items-center gap-2"><User className="text-pink-500" /><span>Basic Info</span></h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2">Recipient's Name *</label>
-                    <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                    <label className="block text-xs font-bold text-zinc-500 mb-2">Recipient&apos;s Name *</label>
+                    <input type="text" value={name} onChange={(e) => handleRecipientNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-zinc-500 mb-2">Your Name (Sender) *</label>
-                    <input type="text" value={senderName} onChange={(e) => setSenderName(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                    <input type="text" value={senderName} onChange={(e) => handleSenderNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
+                </div>
+                <div>
+                  <label htmlFor="unlock-date" className="block text-xs font-bold text-zinc-500 mb-2">Open on (recipient&apos;s local date)</label>
+                  <input id="unlock-date" type="date" min={getLocalDateValue()} value={birthdayDate} onChange={(e) => setBirthdayDate(e.target.value)} className="w-full sm:max-w-xs px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-500">The surprise opens at midnight in the recipient&apos;s time zone on this date. Choose today for immediate access.</p>
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-zinc-500 mb-2">Intro Sparkle Text</label>
@@ -838,13 +889,13 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                 
                 <MusicPlayer url={musicUrl} isPlaying={previewScene > 0} />
                 
-                {previewScene === 0 && <PreIntro themeConfig={activeThemeConfig} onNext={() => setPreviewScene(1)} />}
+                {previewScene === 0 && <PreIntro themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(1)} />}
                 {previewScene === 1 && <BirthdayIntro name={name} eventType={eventType} onOpen={() => setPreviewScene(2)} />}
                 {previewScene === 2 && <NameReveal name={name} eventType={eventType} onNext={() => setPreviewScene(3)} />}
-                {previewScene === 3 && <BirthdayMessage message={message} name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(4)} />}
+                {previewScene === 3 && <BirthdayMessage message={message} name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(eventType === 'askout' ? 6 : 4)} />}
                 {previewScene === 4 && <PhotoGallery photos={photos} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(5)} />}
                 {previewScene === 5 && <MemoryTimeline memories={memories} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(6)} />}
-                {previewScene === 6 && <LetterSection letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(7)} />}
+                {previewScene === 6 && <LetterSection letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(eventType === 'askout' ? 8 : 7)} />}
                 {previewScene === 7 && <GiftBox themeConfig={activeThemeConfig} name={name} onNext={() => setPreviewScene(8)} />}
                 {previewScene === 8 && <FinalSurprise name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onReplay={() => setPreviewScene(1)} slug="demo-preview" />}
               </div>

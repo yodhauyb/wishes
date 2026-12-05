@@ -65,6 +65,14 @@ const EVENTS = [
     bg: 'bg-amber-500',
     gradient: 'from-amber-500/20 to-transparent',
   },
+  {
+    id: 'askout',
+    name: 'Ask Someone Out',
+    icon: '💌',
+    color: 'text-rose-400',
+    bg: 'bg-rose-500',
+    gradient: 'from-rose-500/20 to-transparent',
+  },
 ];
 
 const STEPS = [
@@ -178,14 +186,14 @@ export default function HomePage() {
             href="#demos"
             className="hidden text-sm font-bold text-zinc-400 transition-colors hover:text-white sm:block"
           >
-            View Demos
+            Examples
           </Link>
 
           <Link
-            href="/create?occasion=birthday"
+            href="/examples"
             className="rounded-full bg-pink-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition-all hover:scale-105 hover:bg-pink-600"
           >
-            Create Now →
+            See Examples →
           </Link>
         </div>
       </nav>
@@ -199,16 +207,16 @@ export default function HomePage() {
           </div>
 
           <h1 className="mb-6 text-4xl font-black leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">
-            Make a
+            Create a
             <br />
-            <span className="text-pink-500">Birthday Surprise</span>
+            <span className="text-pink-500">Personal Surprise</span>
             <br />
             They&apos;ll Remember
           </h1>
 
           <p className="mb-10 max-w-xl text-lg leading-relaxed text-zinc-400">
-            Make a personal digital birthday surprise with your own message,
-            photos and music. Choose a design, then share it by link or QR code.
+            Make a digital birthday, holiday or just-because surprise with your own
+            words, photos and music. Preview it first, then share by link or QR code.
             Plans start at ₹49 per year.
           </p>
 
@@ -222,17 +230,17 @@ export default function HomePage() {
             </Link>
 
             <Link
-              href="#demos"
+              href="/examples"
               className="flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900 px-8 py-4 font-bold text-white transition-all hover:bg-zinc-800 sm:w-auto"
             >
               <Eye size={18} />
-              Explore Demos
+              Preview Examples
             </Link>
           </div>
 
           <div className="mt-12 flex items-center gap-6 border-t border-zinc-900 pt-10 sm:gap-8">
             <div>
-              <p className="text-3xl font-black">6+</p>
+              <p className="text-3xl font-black">7+</p>
               <p className="mt-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
                 Occasions
               </p>
@@ -312,9 +320,7 @@ export default function HomePage() {
             </h2>
 
             <p className="mx-auto max-w-2xl text-zinc-400">
-              Explore digital surprise ideas for birthdays, anniversaries,
-              Rakhi and Valentine&apos;s Day. Choose a template and start
-              creating a special experience.
+              Explore birthday, Christmas, New Year and thoughtful invitation ideas. Open a sample or start creating with a free preview.
             </p>
           </div>
 
@@ -346,7 +352,9 @@ export default function HomePage() {
 
                   <Link
                     href={
-                      event.id === 'christmas'
+                      event.id === 'askout'
+                        ? '/ask-someone-out'
+                        : event.id === 'christmas'
                         ? '/christmas'
                         : event.id === 'newyear'
                           ? '/new-year'

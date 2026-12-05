@@ -35,6 +35,8 @@ export const BirthdayIntro: React.FC<BirthdayIntroProps> = ({ name, onOpen, even
         return { icon: '🎄', text: 'A little Christmas magic is waiting for you...', btnText: 'OPEN YOUR HOLIDAY SURPRISE' };
       case 'newyear':
         return { icon: '🎆', text: 'A fresh year, a new memory, and a surprise for you...', btnText: 'OPEN YOUR NEW YEAR SURPRISE' };
+      case 'askout':
+        return { icon: '💌', text: 'There is a kind question here, whenever you feel ready...', btnText: 'READ THE NOTE' };
       default: 
         return { icon: '🎁', text: 'A special surprise just for you...', btnText: 'TAP TO OPEN' };
     }

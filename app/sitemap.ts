@@ -14,6 +14,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/christmas',
     '/new-year',
     '/wishes',
+    '/examples',
+    '/ask-someone-out',
   ] as const;
 
   return [

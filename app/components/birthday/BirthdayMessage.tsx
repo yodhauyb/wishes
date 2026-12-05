@@ -23,6 +23,7 @@ export const BirthdayMessage: React.FC<BirthdayMessageProps> = ({
       case 'anniversary': return { icon: '🥂', text: 'FOREVER & ALWAYS' };
       case 'rakshabandhan': return { icon: '🏵️', text: 'BOND OF LOVE' };
       case 'valentines': return { icon: '💘', text: 'TRUE LOVE' };
+      case 'askout': return { icon: '💌', text: 'A KIND INVITATION' };
       default: return { icon: '✨', text: 'SPECIAL WISHES' };
     }
   };
@@ -48,12 +49,12 @@ export const BirthdayMessage: React.FC<BirthdayMessageProps> = ({
 
         <div className="flex-grow flex items-center justify-center">
           <p className="text-white/90 text-lg md:text-xl text-center leading-relaxed font-medium drop-shadow-sm">
-            "{message}"
+            &ldquo;{message}&rdquo;
           </p>
         </div>
 
         <div className="mt-8 text-center">
-          <p className="text-sm text-white/60 mb-1 font-semibold">With lots of love,</p>
+          <p className="text-sm text-white/60 mb-1 font-semibold">{eventType === 'askout' ? 'A note from,' : 'With lots of love,'}</p>
           <p className={`text-xl font-black ${themeConfig.textClass} signature-font tracking-wide`}>
             {senderName}
           </p>
