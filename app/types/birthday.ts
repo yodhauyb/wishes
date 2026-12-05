@@ -12,9 +12,9 @@ export interface Memory {
   date: string;
 }
 
-export type ThemeType = 'romantic' | 'cute' | 'elegant' | 'colorful' | 'minimal' | 'ocean' | 'vintage' | 'neon';
+export type ThemeType = 'water' | 'vintage' | 'fairy' | 'anime' | 'tulips' | 'kawaii' | 'hearts' | 'midnight' | 'christmas' | 'newyear';
 // NAYA: Event Types add kiye hain
-export type EventType = 'birthday' | 'anniversary' | 'rakshabandhan' | 'valentines';
+export type EventType = 'birthday' | 'anniversary' | 'rakshabandhan' | 'valentines' | 'christmas' | 'newyear';
 
 export interface ThemeConfig {
   id: ThemeType;

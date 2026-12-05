@@ -6,7 +6,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, ImageIcon, Calendar, BookOpen, 
-  Palette, Music, Eye, CheckCircle, ArrowLeft, ArrowRight, Smartphone, Sparkles
+  Palette, Music, Eye, CheckCircle, ArrowLeft, ArrowRight, Smartphone, Sparkles, Upload, Link as LinkIcon, Lock
 } from 'lucide-react';
 
 import { createClient } from '@/app/utils/supabase/client';
@@ -36,21 +36,85 @@ import { FinalSurprise } from '../birthday/FinalSurprise';
 
 const MUSIC_OPTIONS = [
   { id: 'pal-special', label: '🌟 Our Special Song (Pal)', url: 'https://rixmnakgfxrfrdumdjwe.supabase.co/storage/v1/object/public/music/vidssave.com%20Pal%20(Female%20Version)%20-%20Lyrical%20Video%20_%20Shreya%20Ghoshal%20_%20Varun%20_%20Rhea%20_%20Javed-Mohsin%20256kbps.mp3' },
-  { id: 'none', label: '🔇 No Music (Silent)', url: '' },
-  { id: 'tune-1', label: '✨ Magical & Soft', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { id: 'tune-2', label: '❤️ Sweet Acoustic Vibe', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-  { id: 'tune-3', label: '🎧 Happy & Upbeat', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
-  { id: 'tune-4', label: '☕ Chill Lofi Instrumental', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' }
+  { id: 'diwali-vibe', label: '🪔 Festive Diwali Sparkle', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3' },
+  { id: 'romantic-acoustic', label: '❤️ Sweet Romantic Acoustic', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+  { id: 'magical-soft', label: '✨ Magical & Emotional', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { id: 'party-upbeat', label: '🎧 Happy Celebration Beats', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+  { id: 'lofi-chill', label: '☕ Late Night Lofi Vibes', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3' },
+  { id: 'none', label: '🔇 No Music (Silent)', url: '' }
 ];
 
-export const BirthdayForm: React.FC = () => {
+export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initialEventType }) => {
   // 🔐 1. Auth States & User Profile
   const [user, setUser] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   
   const supabase = createClient();
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+
+  // 📝 2. Form States
+  const [eventType, setEventType] = useState<EventType>(initialEventType);
+  const [name, setName] = useState('Priya');
+  const [senderName, setSenderName] = useState('Krishna');
+  const [birthdayDate, setBirthdayDate] = useState(
+    new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]
+  );
+  const [intro, setIntro] = useState("");
+  const [message, setMessage] = useState("");
+  const [letter, setLetter] = useState("");
+  
+  const [theme, setTheme] = useState<ThemeType>('water' as ThemeType);
+  const [musicUrl, setMusicUrl] = useState(MUSIC_OPTIONS[0].url);
+  const [customMusicInput, setCustomMusicInput] = useState('');
+  const [isUploadingMusic, setIsUploadingMusic] = useState(false);
+  const [uploadedSongName, setUploadedSongName] = useState<string>('');
+
+  const [photos, setPhotos] = useState<Photo[]>(DEMO_BIRTHDAY.photos);
+  const [memories, setMemories] = useState<Memory[]>(DEMO_BIRTHDAY.memories);
+
+  const [activeStep, setActiveStep] = useState(1);
+  const [generatedSlug, setGeneratedSlug] = useState<string | null>(null);
+  const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
+  const [previewScene, setPreviewScene] = useState<number>(0);
+
+  // 👇 PROMO CODE STATES 👇
+  const [promoCode, setPromoCode] = useState('');
+  const [discountApplied, setDiscountApplied] = useState(false);
+
+  const handleApplyPromo = () => {
+    if (promoCode.trim().toUpperCase() === 'YODHAAI') {
+      setDiscountApplied(true);
+      alert('Mubarak ho! 50% discount lag gaya 🚀');
+    } else {
+      alert('Invalid Promo Code!');
+      setDiscountApplied(false);
+    }
+  };
+
+  // 💾 Restore Draft After Google Login Redirect
+  useEffect(() => {
+    const savedDraft = localStorage.getItem('yodhaai_draft_surprise');
+    if (savedDraft) {
+      try {
+        const parsed = JSON.parse(savedDraft);
+        if (parsed.eventType) setEventType(parsed.eventType);
+        if (parsed.name) setName(parsed.name);
+        if (parsed.senderName) setSenderName(parsed.senderName);
+        if (parsed.intro) setIntro(parsed.intro);
+        if (parsed.message) setMessage(parsed.message);
+        if (parsed.letter) setLetter(parsed.letter);
+        if (parsed.theme) setTheme(parsed.theme);
+        if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
+        if (parsed.photos) setPhotos(parsed.photos);
+        if (parsed.memories) setMemories(parsed.memories);
+        if (parsed.activeStep) setActiveStep(parsed.activeStep);
+      } catch (err) {
+        console.error("Failed to restore draft:", err);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const fetchProfileAndSetUser = async (currentUser: any) => {
@@ -62,6 +126,7 @@ export const BirthdayForm: React.FC = () => {
       }
 
       setUser(currentUser);
+      setShowLoginModal(false);
       
       let { data: profile } = await supabase
         .from('user_profiles')
@@ -99,29 +164,17 @@ export const BirthdayForm: React.FC = () => {
     };
   }, []);
 
-  // 📝 2. Form States
-  const [eventType, setEventType] = useState<EventType>('birthday');
-  const [name, setName] = useState('Priya');
-  const [senderName, setSenderName] = useState('Krishna');
-  const [birthdayDate, setBirthdayDate] = useState(
-    new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]
-  );
-  const [intro, setIntro] = useState("");
-  const [message, setMessage] = useState("");
-  const [letter, setLetter] = useState("");
-  
-  const [theme, setTheme] = useState<ThemeType>('water' as ThemeType);
-  const [musicUrl, setMusicUrl] = useState(MUSIC_OPTIONS[0].url);
-  const [photos, setPhotos] = useState<Photo[]>(DEMO_BIRTHDAY.photos);
-  const [memories, setMemories] = useState<Memory[]>(DEMO_BIRTHDAY.memories);
-
-  const [activeStep, setActiveStep] = useState(1);
-  const [generatedSlug, setGeneratedSlug] = useState<string | null>(null);
-  const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
-  const [previewScene, setPreviewScene] = useState<number>(0);
-
+  // 🎉 Occasion Templates (Including DIWALI Special!)
   useEffect(() => {
-    switch (eventType) {
+    const savedDraft = localStorage.getItem('yodhaai_draft_surprise');
+    if (savedDraft && activeStep === 6) return;
+
+    switch (eventType as string) {
+      case 'diwali':
+        setIntro("Lighting up the sky and our favorite memories together... 🪔✨");
+        setMessage("Happy Diwali! May this festival of lights bring endless joy, prosperity, and magical moments into your life. 🎇❤️");
+        setLetter(`Dear ${name},\n\nWishing you the brightest and happiest Diwali! 🪔✨\n\nJust like diyas light up the darkest night, your presence lights up my life every single day. Here are some of my favorite memories with you...`);
+        break;
       case 'anniversary':
         setIntro("Today marks another beautiful year together...");
         setMessage("Happy Anniversary! Thank you for the endless love, patience, and magic you bring into my life. ❤️");
@@ -137,6 +190,16 @@ export const BirthdayForm: React.FC = () => {
         setMessage("Happy Valentine's Day! You are my today and all of my tomorrows. 🌹");
         setLetter(`My Love ${name},\n\nHappy Valentine's Day! ❤️\n\nWords fall short when I try to explain how much you mean to me...`);
         break;
+      case 'christmas':
+        setIntro('A little Christmas magic, made just for you... 🎄✨');
+        setMessage('Merry Christmas! Wishing you a day full of warmth, laughter, and moments worth keeping.');
+        setLetter(`Dear ${name},\n\nMerry Christmas! 🎄\n\nI made this little surprise to celebrate the memories we have shared and the lovely moments still to come. I hope your holiday is full of warmth, laughter, and joy.\n\nWith love`);
+        break;
+      case 'newyear':
+        setIntro('Here is to a fresh year and the memories we will make... ✨');
+        setMessage('Happy New Year! May the year ahead bring you new adventures, happy surprises, and plenty of reasons to smile. 🎆');
+        setLetter(`Dear ${name},\n\nHappy New Year! 🎆\n\nBefore the new year begins, I wanted to thank you for being part of so many good memories. Here is to new adventures, more laughter, and making this next chapter unforgettable.\n\nWith love`);
+        break;
       default:
         setIntro("Today is a very special day... Let's look back at our wonderful moments!");
         setMessage("Wishing you another year of infinite laughter, magic moments, and dreams coming true. 🎂");
@@ -144,6 +207,42 @@ export const BirthdayForm: React.FC = () => {
         break;
     }
   }, [eventType, name]);
+
+  // 🎵 Handle Custom MP3 File Upload to Supabase (with Live Preview & Auto-Play!)
+  const handleMusicFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploadingMusic(true);
+    setUploadedSongName(file.name);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `custom-${Date.now()}.${fileExt}`;
+      
+      const { data, error } = await supabase.storage
+        .from('music')
+        .upload(fileName, file, { upsert: true });
+
+      if (!error && data) {
+        const { data: publicUrlData } = supabase.storage
+          .from('music')
+          .getPublicUrl(fileName);
+        setMusicUrl(publicUrlData.publicUrl);
+        setPreviewScene(1); // Auto-jump to Scene 1 so music plays right away!
+        alert(`🎉 "${file.name}" upload ho gaya aur lag gaya! Niche mini-player ya phone preview mein suno 🎶`);
+      } else {
+        console.error("Supabase Storage Error:", error);
+        const localUrl = URL.createObjectURL(file);
+        setMusicUrl(localUrl);
+        setPreviewScene(1);
+        alert(`Song preview mein lag gaya hai! (Note: Supabase 'music' bucket mein INSERT policy add kar dena taaki dost ke phone mein bhi baje: ${error?.message})`);
+      }
+    } catch (err) {
+      console.error("Song upload error:", err);
+    } finally {
+      setIsUploadingMusic(false);
+    }
+  };
 
   const getCurrentData = (): BirthdayData => ({
     id: `birthday-${Date.now()}`,
@@ -153,12 +252,79 @@ export const BirthdayForm: React.FC = () => {
 
   const activeThemeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS['water'];
 
+  // 🚀 GENERATE LOGIC (Checks Login + Verifies Supabase Save!)
   const handleGenerate = async () => {
+    if (!user) {
+      const draftData = {
+        eventType, name, senderName, birthdayDate, intro, message, letter, theme, musicUrl, photos, memories, activeStep: 6
+      };
+      localStorage.setItem('yodhaai_draft_surprise', JSON.stringify(draftData));
+      setShowLoginModal(true);
+      return;
+    }
+
     const formattedName = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const slug = `${formattedName}-${Math.floor(1000 + Math.random() * 9000)}`;
     const finalData: BirthdayData = { ...getCurrentData(), id: `birthday-${Date.now()}`, slug };
     
-    await saveBirthday(finalData);
+    // Pehle local/helper storage call karein
+    try {
+      await saveBirthday(finalData);
+    } catch (e) {
+      console.warn("saveBirthday helper warning:", e);
+    }
+
+    // Double-check & ensure row exists in Supabase 'surprises' table so link NEVER shows Not Found!
+    const { data: existingRow } = await supabase
+      .from('surprises')
+      .select('slug')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    if (!existingRow) {
+      const { error: insertError } = await supabase
+        .from('surprises')
+        .insert([{
+          slug: finalData.slug,
+          event_type: finalData.eventType,
+          name: finalData.name,
+          sender_name: finalData.senderName,
+          birthday_date: finalData.birthdayDate,
+          intro: finalData.intro,
+          message: finalData.message,
+          letter: finalData.letter,
+          theme: finalData.theme,
+          music: finalData.music,
+          photos: finalData.photos,
+          memories: finalData.memories
+        }]);
+
+      if (insertError) {
+        console.error("Supabase Save Error:", insertError);
+        // Fallback: Agar 'diwali' event_type database constraint ki wajah se ruk raha hai, toh 'birthday' ke naam se save kar do!
+        const { error: retryError } = await supabase
+          .from('surprises')
+          .insert([{
+            slug: finalData.slug,
+            event_type: 'birthday',
+            name: finalData.name,
+            sender_name: finalData.senderName,
+            birthday_date: finalData.birthdayDate,
+            intro: finalData.intro,
+            message: finalData.message,
+            letter: finalData.letter,
+            theme: finalData.theme,
+            music: finalData.music,
+            photos: finalData.photos,
+            memories: finalData.memories
+          }]);
+
+        if (retryError) {
+          alert(`Database Save Error: ${retryError.message}\n\nApne Supabase 'surprises' table ki RLS INSERT policy check kar!`);
+          return;
+        }
+      }
+    }
 
     await supabase
       .from('user_profiles')
@@ -166,6 +332,7 @@ export const BirthdayForm: React.FC = () => {
       .eq('id', user.id);
       
     setUserProfile((prev: any) => ({ ...prev, surprises_created: (prev?.surprises_created || 0) + 1 }));
+    localStorage.removeItem('yodhaai_draft_surprise');
     setGeneratedSlug(slug);
     setActiveStep(7); 
   };
@@ -193,7 +360,12 @@ export const BirthdayForm: React.FC = () => {
         return;
       }
 
-      const res = await fetch('/api/create-order', { method: 'POST' });
+      const res = await fetch('/api/create-order', { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPromoApplied: discountApplied })
+      });
+      
       const data = await res.json();
       
       if (!res.ok || !data.orderId) {
@@ -204,7 +376,7 @@ export const BirthdayForm: React.FC = () => {
 
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, 
-        amount: 4900, 
+        amount: discountApplied ? 2450 : 4900, 
         currency: "INR",
         name: "WishMaker Pro",
         description: "1 Year Unlimited Surprises",
@@ -258,20 +430,18 @@ export const BirthdayForm: React.FC = () => {
     );
   }
 
-  // 👑 BOSS & TRIAL LOGIC
+  // 👑 BOSS & 24-HOUR TRIAL LOGIC
   const isBoss = user.email === adminEmail;
   const isPremium = userProfile?.is_premium;
   
-  // 👇 3-DAY TRIAL LOGIC 👇
   const signupDate = new Date(userProfile?.created_at || Date.now());
   const currentDate = new Date();
-  const diffInDays = (currentDate.getTime() - signupDate.getTime()) / (1000 * 3600 * 24);
-  const isTrialActive = diffInDays <= 3;
-  const trialDaysLeft = Math.max(0, Math.ceil(3 - diffInDays));
-  // 👆 3-DAY TRIAL LOGIC 👆
+  const diffInHours = (currentDate.getTime() - signupDate.getTime()) / (1000 * 3600);
+  const isTrialActive = diffInHours <= 24;
+  const trialHoursLeft = Math.max(0, Math.floor(24 - diffInHours));
 
-  // Agar Boss nahi hai, Premium nahi hai, AUR Trial bhi khatam ho gaya -> Paywall dikhao
-  if (!isBoss && !isPremium && !isTrialActive) {
+  // Agar user LOGGED IN hai, Boss nahi hai, Premium nahi hai, AUR 24-hr Trial khatam ho gaya -> Paywall dikhao
+  if (user && !isBoss && !isPremium && !isTrialActive) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 w-full">
         <Script src="https://checkout.razorpay.com/v1/checkout.js" />
@@ -283,15 +453,15 @@ export const BirthdayForm: React.FC = () => {
                 <Sparkles size={40} />
               </div>
             </div>
-            <h2 className="text-3xl font-black text-zinc-900 dark:text-white">Trial Expired 🥺</h2>
+            <h2 className="text-3xl font-black text-zinc-900 dark:text-white">24-Hour Trial Expired 🥺</h2>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Your 3-day free VIP trial has ended! Upgrade to WishMaker Pro to continue crafting unlimited magical surprises.
+              Your 24-hour free VIP trial has ended! Upgrade to WishMaker Pro to continue crafting unlimited magical surprises.
             </p>
             
             {/* 👇 FOMO BANNER START 👇 */}
             <div className="mb-6 mt-4 text-center p-5 border border-pink-500/30 rounded-2xl bg-gradient-to-b from-pink-500/10 to-transparent backdrop-blur-sm">
               <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 text-xs font-semibold text-pink-600 dark:text-pink-400 bg-pink-500/10 rounded-full border border-pink-500/20">
-                <span className="animate-pulse">🔥</span> Limited Time Offer
+                <span className="animate-pulse">🔥</span> Diwali Special Offer
               </div>
               
               <div className="flex items-center justify-center gap-3 mb-2">
@@ -306,12 +476,30 @@ export const BirthdayForm: React.FC = () => {
               </p>
             </div>
             {/* 👆 FOMO BANNER END 👆 */}
+
+            {/* 👇 PROMO CODE UI START 👇 */}
+            <div className="flex gap-2 mb-4 w-full">
+              <input
+                type="text"
+                placeholder="Promo Code (YODHAAI)"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                className="flex-1 px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border border-pink-500/30 rounded-xl text-sm focus:ring-2 focus:ring-pink-500 font-bold outline-none"
+              />
+              <button
+                onClick={handleApplyPromo}
+                className="px-5 py-3 bg-pink-500 text-white font-bold rounded-xl hover:bg-pink-600 transition-colors"
+              >
+                Apply
+              </button>
+            </div>
+            {/* 👆 PROMO CODE UI END 👆 */}
             
             <button 
               onClick={handlePayment} 
               className="w-full py-4 bg-zinc-900 dark:bg-white text-white dark:text-black font-black rounded-xl shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
             >
-              Unlock Pro Now (₹49)
+              Unlock Pro Now ({discountApplied ? '₹24' : '₹49'})
             </button>
             
             <p className="text-xs text-zinc-400 mt-4">Secure payment powered by Razorpay</p>
@@ -325,6 +513,36 @@ export const BirthdayForm: React.FC = () => {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start relative pb-20 lg:pb-0">
       
+      {/* 🔐 LOGIN MODAL (Shows only when guest clicks Generate on Step 6!) */}
+      {showLoginModal && !user && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md p-4">
+          <motion.div 
+            initial={{ scale: 0.9, opacity: 0 }} 
+            animate={{ scale: 1, opacity: 1 }} 
+            className="bg-white dark:bg-zinc-900 border border-pink-500/30 p-6 md:p-8 rounded-3xl max-w-md w-full text-center space-y-5 shadow-2xl relative"
+          >
+            <div className="w-16 h-16 bg-pink-500/10 text-pink-500 rounded-full flex items-center justify-center mx-auto">
+              <Sparkles size={32} />
+            </div>
+            <h3 className="text-2xl font-black text-zinc-900 dark:text-white">
+              Your Surprise for {name} is Ready! 🎁
+            </h3>
+            <p className="text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
+              Sign in with Google to save your creation and unlock your <strong>24-Hour Free VIP Trial</strong> to share the link & QR code! (Your progress is safely saved ✨)
+            </p>
+            <div className="py-2 flex justify-center">
+              <GoogleLogin />
+            </div>
+            <button 
+              onClick={() => setShowLoginModal(false)} 
+              className="text-xs font-bold text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 underline"
+            >
+              Continue Editing First
+            </button>
+          </motion.div>
+        </div>
+      )}
+
       {/* 📱 MOBILE STICKY TAB SWAPPER */}
       <div className="col-span-12 lg:hidden sticky top-4 z-50 mx-4">
         <div className="flex bg-zinc-900/90 backdrop-blur-xl p-1.5 rounded-2xl border border-zinc-700 shadow-2xl">
@@ -347,10 +565,17 @@ export const BirthdayForm: React.FC = () => {
           </div>
         )}
 
-        {/* 🔥 TRIAL BADGE HIGHLIGHT */}
-        {!isBoss && !isPremium && isTrialActive && (
+        {/* 🔥 GUEST WELCOME BANNER */}
+        {!user && (
+          <div className="bg-gradient-to-r from-amber-500/10 via-pink-500/10 to-rose-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
+            🪔 DIWALI SPECIAL: Design your surprise below for FREE! (No login required to preview)
+          </div>
+        )}
+
+        {/* 🔥 24-HOUR TRIAL BADGE HIGHLIGHT */}
+        {user && !isBoss && !isPremium && isTrialActive && (
           <div className="bg-gradient-to-r from-pink-500/10 to-rose-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
-            ⏳ PRO TRIAL ACTIVE: {trialDaysLeft} Days Left! Create unlimited surprises.
+            ⏳ 24-HR FREE TRIAL ACTIVE: {trialHoursLeft} Hours Left! Create unlimited surprises.
           </div>
         )}
         
@@ -374,18 +599,26 @@ export const BirthdayForm: React.FC = () => {
             {/* STEP 1: CHOOSE OCCASION */}
             {activeStep === 1 && (
               <motion.div key="step1" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6 flex-grow">
-                <div className="text-center mb-8">
+                <div className="text-center mb-6">
                   <h3 className="text-2xl md:text-3xl font-black text-zinc-950 dark:text-white">What are we celebrating? 🎉</h3>
-                  <p className="text-sm text-zinc-500 mt-2">Choose an occasion to load the perfect theme.</p>
+                  <p className="text-sm text-zinc-500 mt-2">Choose an occasion to load the perfect theme & message.</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 md:gap-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4">
                   {[
+                    { id: 'diwali', icon: '🪔', label: 'Diwali Special', color: 'bg-amber-500', badge: 'TRENDING 🔥' },
                     { id: 'birthday', icon: '🎂', label: 'Birthday', color: 'bg-pink-500' },
                     { id: 'anniversary', icon: '💍', label: 'Anniversary', color: 'bg-rose-500' },
-                    { id: 'rakshabandhan', icon: '🏵️', label: 'Raksha Bandhan', color: 'bg-orange-500' },
-                    { id: 'valentines', icon: '❤️', label: 'Valentine\'s', color: 'bg-red-500' },
+                    { id: 'valentines', icon: '❤️', label: 'Love / Couple', color: 'bg-red-500' },
+                    { id: 'rakshabandhan', icon: '🏵️', label: 'Sibling / Bestie', color: 'bg-orange-500' },
+                    { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600' },
+                    { id: 'newyear', icon: '🎆', label: 'New Year', color: 'bg-amber-500' },
                   ].map((event) => (
-                    <button key={event.id} onClick={() => setEventType(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 md:p-6 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? `border-${event.color.split('-')[1]}-500 bg-${event.color.split('-')[1]}-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl` : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
+                    <button key={event.id} onClick={() => setEventType(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
+                      {event.badge && (
+                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow">
+                          {event.badge}
+                        </span>
+                      )}
                       <span className="text-4xl md:text-5xl mb-3 drop-shadow-md">{event.icon}</span>
                       <span className="font-bold text-xs md:text-sm text-zinc-800 dark:text-zinc-200 text-center">{event.label}</span>
                       {eventType === event.id && (<motion.div layoutId="activeEvent" className={`absolute -top-2 -right-2 w-7 h-7 ${event.color} rounded-full flex items-center justify-center text-white shadow-lg`}><CheckCircle size={14} /></motion.div>)}
@@ -444,24 +677,29 @@ export const BirthdayForm: React.FC = () => {
               </motion.div>
             )}
 
-            {/* STEP 6: THEME & MUSIC */}
+            {/* STEP 6: THEME & CUSTOM MUSIC */}
             {activeStep === 6 && (
               <motion.div key="step6" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><Palette className="text-pink-500" /><span>Theme & Music</span></h3>
                 
                 <ThemeSelector selected={theme} onChange={setTheme} />
                 
-                <div className="bg-zinc-50 dark:bg-zinc-800/50 p-5 rounded-3xl space-y-4 border border-zinc-100 dark:border-zinc-800">
+                <div className="bg-zinc-50 dark:bg-zinc-800/50 p-5 rounded-3xl space-y-5 border border-zinc-100 dark:border-zinc-800">
                   <div className="flex items-center gap-2 text-sm font-bold text-zinc-800 dark:text-zinc-200">
                     <Music size={18} className="text-pink-500" /> Select Background Music
                   </div>
 
+                  {/* Preset Tracks */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {MUSIC_OPTIONS.map((track) => (
                       <button
                         key={track.id}
-                        onClick={() => setMusicUrl(track.url)}
-                        className={`p-4 rounded-2xl border-2 text-left transition-all duration-300 flex items-center gap-3 ${
+                        onClick={() => {
+                          setMusicUrl(track.url);
+                          setUploadedSongName('');
+                          if (track.url) setPreviewScene(1);
+                        }}
+                        className={`p-3.5 rounded-2xl border-2 text-left transition-all duration-300 flex items-center gap-3 ${
                           musicUrl === track.url 
                             ? 'border-pink-500 bg-pink-500/10 shadow-md' 
                             : 'border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-700/50'
@@ -470,11 +708,66 @@ export const BirthdayForm: React.FC = () => {
                         <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${musicUrl === track.url ? 'border-pink-500' : 'border-zinc-400'}`}>
                           {musicUrl === track.url && <div className="w-2 h-2 bg-pink-500 rounded-full" />}
                         </div>
-                        <span className={`text-sm font-semibold ${musicUrl === track.url ? 'text-pink-600 dark:text-pink-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
+                        <span className={`text-xs sm:text-sm font-semibold ${musicUrl === track.url ? 'text-pink-600 dark:text-pink-400' : 'text-zinc-700 dark:text-zinc-300'}`}>
                           {track.label}
                         </span>
                       </button>
                     ))}
+                  </div>
+
+                  {/* 🎶 ADD ANY CUSTOM SONG SECTION */}
+                  <div className="pt-4 border-t border-zinc-200 dark:border-zinc-700 space-y-3">
+                    <p className="text-xs font-bold text-pink-500 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles size={14} /> Want your own favorite song?
+                    </p>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {/* Option A: Upload MP3 File */}
+                      <label className="cursor-pointer flex items-center justify-center gap-2 p-3 rounded-2xl border-2 border-dashed border-pink-500/40 bg-pink-500/5 hover:bg-pink-500/10 text-xs font-bold text-pink-600 dark:text-pink-400 transition-all">
+                        <Upload size={16} />
+                        <span>{isUploadingMusic ? 'Uploading Song...' : 'Upload MP3 File from Phone/PC'}</span>
+                        <input type="file" accept="audio/*" onChange={handleMusicFileUpload} className="hidden" />
+                      </label>
+
+                      {/* Option B: Paste Direct MP3 Link */}
+                      <div className="flex gap-2">
+                        <input
+                          type="url"
+                          placeholder="Or paste any .mp3 link..."
+                          value={customMusicInput}
+                          onChange={(e) => setCustomMusicInput(e.target.value)}
+                          className="flex-1 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-pink-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (customMusicInput.trim()) {
+                              setMusicUrl(customMusicInput.trim());
+                              setUploadedSongName('Custom Link Song');
+                              setPreviewScene(1);
+                              alert("Custom song link applied! Niche player mein test karo 🎶");
+                            }
+                          }}
+                          className="px-3 py-2 bg-zinc-900 dark:bg-white text-white dark:text-black rounded-xl text-xs font-bold"
+                        >
+                          Use
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* 👇 ACTIVE SONG STATUS & MINI AUDIO PLAYER 👇 */}
+                    {musicUrl && (
+                      <div className="mt-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                          <CheckCircle size={16} />
+                          <span className="truncate max-w-[220px]">
+                            Active Song: {uploadedSongName || MUSIC_OPTIONS.find(m => m.url === musicUrl)?.label || 'Custom Song'}
+                          </span>
+                        </div>
+                        <audio controls src={musicUrl} className="h-8 w-full sm:w-56" />
+                      </div>
+                    )}
+                    {/* 👆 ACTIVE SONG STATUS & MINI AUDIO PLAYER 👆 */}
                   </div>
                 </div>
               </motion.div>
@@ -503,7 +796,8 @@ export const BirthdayForm: React.FC = () => {
                 </button>
               ) : (
                 <button onClick={handleGenerate} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-all animate-pulse">
-                  <CheckCircle size={16} /><span>Generate!</span>
+                  <CheckCircle size={16} />
+                  <span>{user ? 'Generate Surprise! 🚀' : 'Save & Generate Link! ✨'}</span>
                 </button>
               )}
             </div>

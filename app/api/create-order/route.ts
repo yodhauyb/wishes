@@ -18,33 +18,31 @@ function getRazorpay(): Razorpay {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json().catch(() => ({}));
-    const amount = body.amount || 4900; // default 4900 paise = ₹49
+    const body = await req.json();
+    const { isPromoApplied } = body;
 
-    if (!amount || amount < 100) {
-      return NextResponse.json(
-        { error: 'Minimum amount must be 100 paise (₹1)' },
-        { status: 400 }
-      );
+    let amount = 4900; // ₹49 in paise
+
+    if (isPromoApplied === true) {
+      amount = 2450; // ₹24.50 in paise
     }
 
-    const options = {
-      amount: Number(amount),
-      currency: 'INR',
-      receipt: `receipt_${Date.now()}`,
-    };
-
-    const order = await getRazorpay().orders.create(options);
+    const order = await getRazorpay().orders.create({
+      amount,
+      currency: "INR",
+      receipt: `receipt_${crypto.randomUUID()}`,
+    });
 
     return NextResponse.json({
       orderId: order.id,
       amount: order.amount,
       currency: order.currency,
     });
-  } catch (error: any) {
-    console.error('Razorpay Create Order Error:', error);
+  } catch (error: unknown) {
+    console.error("Razorpay Create Order Error:", error);
+
     return NextResponse.json(
-      { error: error.message || 'Failed to create Razorpay order' },
+      { error: "Unable to create payment order." },
       { status: 500 }
     );
   }

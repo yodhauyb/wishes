@@ -23,6 +23,8 @@ export const FinalSurprise: React.FC<FinalSurpriseProps> = ({
       case 'anniversary': return 'Happy Anniversary!';
       case 'rakshabandhan': return 'Happy Raksha Bandhan!';
       case 'valentines': return 'Happy Valentine\'s Day!';
+      case 'christmas': return 'Merry Christmas!';
+      case 'newyear': return 'Happy New Year!';
       default: return 'Happy Birthday!';
     }
   };

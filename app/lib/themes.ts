@@ -1,4 +1,4 @@
-export type ThemeType = 'water' | 'vintage' | 'fairy' | 'anime' | 'tulips' | 'kawaii' | 'hearts' | 'midnight';
+export type ThemeType = 'water' | 'vintage' | 'fairy' | 'anime' | 'tulips' | 'kawaii' | 'hearts' | 'midnight' | 'christmas' | 'newyear';
 
 export interface ThemeConfig {
   id: ThemeType;
@@ -73,6 +73,24 @@ export const THEME_CONFIGS: Record<ThemeType, ThemeConfig> = {
     cardBg: 'bg-rose-900/40 backdrop-blur-md border-rose-500/30',
     textPrimary: 'text-rose-100',
     accent: 'bg-rose-500 text-white',
+  },
+  christmas: {
+    id: 'christmas',
+    name: '🎄 Cozy Christmas Lights',
+    bgImage: '/images/fairy-lights.jpg',
+    bgClass: 'bg-emerald-950 text-emerald-50',
+    cardBg: 'bg-emerald-900/45 backdrop-blur-md border-emerald-400/30',
+    textPrimary: 'text-emerald-50',
+    accent: 'bg-emerald-600 text-white',
+  },
+  newyear: {
+    id: 'newyear',
+    name: '✨ Midnight Gold Countdown',
+    bgImage: '/images/midnight-sky.jpg',
+    bgClass: 'bg-slate-950 text-amber-50',
+    cardBg: 'bg-slate-900/50 backdrop-blur-md border-amber-300/30',
+    textPrimary: 'text-amber-50',
+    accent: 'bg-amber-500 text-slate-950',
   },
   midnight: {
     id: 'midnight',

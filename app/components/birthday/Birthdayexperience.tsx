@@ -24,6 +24,7 @@ interface BirthdayExperienceProps {
 export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) => {
   const [scene, setScene] = useState<number>(0);
   const themeConfig = THEME_CONFIGS[data.theme] || THEME_CONFIGS['water'];
+  const isDiwali = (data.eventType as string) === 'diwali';
 
   return (
     <main className={`relative w-full h-screen overflow-hidden flex flex-col justify-between ${themeConfig.bgClass}`}>
@@ -48,21 +49,30 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
 
       <MusicPlayer url={data.music || ''} isPlaying={scene > 0} />
 
-      {/* Decorative Theme Elements */}
-      <div className="absolute inset-0 pointer-events-none opacity-20">
+      {/* Decorative Floating Particles for Diwali vs Hearts */}
+      <div className="absolute inset-0 pointer-events-none opacity-25">
         {data.theme === 'hearts' && <div className="absolute inset-0 flex items-center justify-center text-rose-300 text-8xl">❤️</div>}
+        {isDiwali && (
+          <div className="absolute top-10 inset-x-0 flex justify-around text-3xl animate-pulse">
+            <span>🪔</span><span>✨</span><span>🎇</span><span>✨</span><span>🪔</span>
+          </div>
+        )}
       </div>
 
-      {/* Main Content Viewer (Maine yahan 'flex-grow' warning ko bhi 'grow' karke fix kar diya hai) */}
+      {/* Main Content Viewer */}
       <div className="grow relative z-10 flex flex-col justify-center max-w-md mx-auto w-full h-full">
         {scene === 0 && <PreIntro themeConfig={themeConfig} onNext={() => setScene(1)} />}
         {scene === 1 && <BirthdayIntro name={data.name} eventType={data.eventType} onOpen={() => setScene(2)} />}
         {scene === 2 && <NameReveal name={data.name} eventType={data.eventType} onNext={() => setScene(3)} />}
         {scene === 3 && <BirthdayMessage message={data.message} name={data.name} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(4)} />}
-        {scene === 4 && <PhotoGallery photos={data.photos} themeConfig={themeConfig} onNext={() => setScene(5)} />}
+        
+        {/* Diwali mein PhotoGallery ke baad boring MemoryTimeline (Scene 5) skip karke seedha Festive Card (Scene 6) par jayega! */}
+        {scene === 4 && <PhotoGallery photos={data.photos} themeConfig={themeConfig} onNext={() => setScene(isDiwali ? 6 : 5)} />}
         {scene === 5 && <MemoryTimeline memories={data.memories} themeConfig={themeConfig} onNext={() => setScene(6)} />}
         {scene === 6 && <LetterSection letter={data.letter} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(7)} />}
-        {scene === 7 && <GiftBox themeConfig={themeConfig} name={data.name} onNext={() => setScene(8)} />}
+        
+        {/* Passed eventType to GiftBox so it shows Diwali Shagun Lifafa or Anniversary Capsule! */}
+        {scene === 7 && <GiftBox themeConfig={themeConfig} name={data.name} eventType={data.eventType} onNext={() => setScene(8)} />}
         {scene === 8 && <FinalSurprise name={data.name} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onReplay={() => setScene(0)} slug={data.slug} />}
       </div>
 

@@ -1,29 +1,66 @@
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google'; // ✨ Google Font Import kiya
+import { Inter } from 'next/font/google';
 import './globals.css';
-import Script from 'next/script'; 
+import Script from 'next/script';
 
-// ✨ Local font ki jagah direct Inter font setup
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  // Site is served on www; use the same everywhere to avoid canonical mismatches
   metadataBase: new URL('https://www.wishmaker.sbs'),
+
   title: {
     default: 'WishMaker - Create Digital Birthday & Anniversary Surprise Gifts',
     template: '%s | WishMaker',
   },
+
   description:
-    'Create beautiful personalized digital birthday and anniversary surprise gifts in minutes. Add your photos, message and wishes - they open a page made just for them.',
+    'Create personalized digital surprises for birthdays, anniversaries, Christmas and New Year. Add a message, photos and music, then share by link or QR code.',
+
+  applicationName: 'WishMaker',
+
+  keywords: [
+    'WishMaker',
+    'digital birthday gifts',
+    'digital birthday wishes online',
+    'birthday surprise with QR code',
+    'QR code birthday gift',
+    'personalized birthday surprise',
+    'anniversary gift with QR code',
+    'digital anniversary gifts',
+    'personalized Christmas wishes',
+    'digital New Year wishes',
+    'custom song greeting card',
+    'personalized musical wishes',
+    'online digital gifts India',
+    'online Diwali wishes',
+    'digital Diwali gifts',
+    'personalized QR code gifts',
+  ],
+
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+
   alternates: {
     canonical: '/',
   },
+
   openGraph: {
-    url: 'https://www.wishmaker.sbs',
+    title: 'WishMaker | Personalized Birthday Surprises',
+    description:
+      'Create a digital birthday surprise with your own message, photos, music and a shareable QR code.',
+    url: 'https://www.wishmaker.sbs/',
     siteName: 'WishMaker',
     type: 'website',
-    // 1200x630 is the 1.91:1 ratio WhatsApp/Twitter need for a large preview.
-    // A square image silently downgrades to a small thumbnail.
+    locale: 'en_IN',
     images: [
       {
         url: '/og.png',
@@ -33,32 +70,74 @@ export const metadata: Metadata = {
       },
     ],
   },
+
   twitter: {
     card: 'summary_large_image',
+    title: 'WishMaker | Birthday Surprises & QR Gifts',
+    description: 'Personalized birthday surprises with messages, photos, music and QR sharing.',
     images: ['/og.png'],
   },
+
   other: {
-    // Pinterest website claim (Settings > Claimed accounts). Renders
-    // <meta name="p:domain_verify" content="..."/> in <head>.
+    // Pinterest website claim (Settings > Claimed accounts).
     'p:domain_verify': '11c8fd8956345c1bda1c98d6a23a1062',
   },
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': 'https://www.wishmaker.sbs/#website',
+        name: 'WishMaker',
+        url: 'https://www.wishmaker.sbs/',
+        description:
+          'Personalized digital birthday surprises with your message, photos, music and a shareable QR code.',
+        inLanguage: 'en-IN',
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': 'https://www.wishmaker.sbs/#webapplication',
+        name: 'WishMaker',
+        url: 'https://www.wishmaker.sbs/',
+        applicationCategory: 'MultimediaApplication',
+        operatingSystem: 'Any',
+        browserRequirements: 'Requires HTML5',
+        description:
+          'Create a personalized birthday surprise with your message, photos, music and QR code sharing.',
+        offers: {
+          '@type': 'Offer',
+          price: '49',
+          priceCurrency: 'INR',
+          url: 'https://www.wishmaker.sbs/',
+        },
+      },
+    ],
+  };
+
   return (
-    // ✨ Yahan inter.className laga diya
-    <html lang="en" className={`${inter.className} h-full antialiased`}>
+    <html lang="en-IN" className={`${inter.className} h-full antialiased`}>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+          }}
+        />
+      </head>
+
       <body className="min-h-full flex flex-col">
-        
-        {/* 👇 GOOGLE ANALYTICS PROPER NEXT.JS INTEGRATION 👇 */}
         <Script
           strategy="afterInteractive"
-          src={`https://www.googletagmanager.com/gtag/js?id=G-9NQKY0SM0Z`}
+          src="https://www.googletagmanager.com/gtag/js?id=G-9NQKY0SM0Z"
         />
+
         <Script
           id="google-analytics"
           strategy="afterInteractive"
@@ -71,7 +150,6 @@ export default function RootLayout({
             `,
           }}
         />
-        {/* 👆 GOOGLE ANALYTICS END 👆 */}
 
         {children}
       </body>

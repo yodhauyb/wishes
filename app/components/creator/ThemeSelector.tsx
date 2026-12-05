@@ -45,6 +45,8 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ selected, onChange
               {theme.id === 'kawaii' && 'Cute pastel pink strawberry bear aesthetics.'}
               {theme.id === 'hearts' && 'Soft romantic rose-pink hearts floating.'}
               {theme.id === 'midnight' && 'Deep blue starry night with glowing moonlight.'}
+              {theme.id === 'christmas' && 'Warm evergreen tones with cozy golden holiday lights.'}
+              {theme.id === 'newyear' && 'Midnight blue with a bright gold celebration glow.'}
             </p>
           </div>
           

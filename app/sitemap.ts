@@ -1,25 +1,29 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { WISH_PAGES } from '@/lib/wishes-data';
 
 const BASE = 'https://www.wishmaker.sbs';
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const pages = [
+    '',
+    '/create',
+    '/contact',
+    '/privacy-policy',
+    '/terms-and-conditions',
+    '/refund-policy',
+    '/christmas',
+    '/new-year',
+    '/wishes',
+  ] as const;
+
   return [
-    {
-      url: BASE,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 1,
-    },
-    {
-      url: `${BASE}/wishes`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.9,
-    },
-    ...WISH_PAGES.map((p) => ({
-      url: `${BASE}/wishes/${p.slug}`,
-      lastModified: new Date(),
+    ...pages.map((path) => ({
+      url: `${BASE}${path}`,
+      changeFrequency: path === '' || path === '/wishes' ? 'weekly' as const : 'monthly' as const,
+      priority: path === '' ? 1 : path === '/wishes' ? 0.9 : 0.7,
+    })),
+    ...WISH_PAGES.map((page) => ({
+      url: `${BASE}/wishes/${page.slug}`,
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     })),

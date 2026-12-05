@@ -1,14 +1,24 @@
-'use client';
-
-import React from 'react';
 import { BirthdayForm } from '../components/creator/BirthdayForm';
 import { Sparkles, ArrowLeft, Cloud } from 'lucide-react';
 import Link from 'next/link';
+import type { EventType } from '../types/birthday';
 
 // ✅ Logo sahi jagah import kiya
 import { Logo } from '../components/ui/logo';
 
-export default function CreateSurprisePage() {
+const VALID_OCCASIONS: EventType[] = ['birthday', 'anniversary', 'rakshabandhan', 'valentines', 'christmas', 'newyear'];
+
+export default async function CreateSurprisePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { occasion } = await searchParams;
+  const requestedOccasion = Array.isArray(occasion) ? occasion[0] : occasion;
+  const initialEventType = VALID_OCCASIONS.includes(requestedOccasion as EventType)
+    ? (requestedOccasion as EventType)
+    : 'birthday';
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
       
@@ -53,7 +63,7 @@ export default function CreateSurprisePage() {
 
         {/* Form and Preview Layout */}
         <main>
-          <BirthdayForm />
+          <BirthdayForm key={initialEventType} initialEventType={initialEventType} />
         </main>
       </div>
     </div>

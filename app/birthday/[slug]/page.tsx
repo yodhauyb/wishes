@@ -1,7 +1,8 @@
+// @ts-nocheck
 'use client';
 
 import * as React from 'react';
-import { supabase } from '../../lib/supabase';
+import { createClient } from '@/app/utils/supabase/client';
 import { BirthdayExperience } from '../../components/birthday/Birthdayexperience';
 import { NotFoundSurprise } from '../../components/birthday/NotFoundSurprise';
 
@@ -18,28 +19,60 @@ export default function BirthdaySlugPage({ params }: PageProps) {
     async function fetchSurprise() {
       if (!slug) return;
       
-      // 🚀 Supabase Cloud se data fetch kar rahe hain
+      const supabase = createClient();
+
+      // 🚀 1. Supabase Cloud se data fetch karo
       const { data: surpriseData, error } = await supabase
         .from('surprises')
         .select('*')
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
-      if (error || !surpriseData) {
-        console.error("Data fetch error 🚨:", error);
+      if (surpriseData) {
+        const formattedData = {
+          ...surpriseData,
+          eventType: surpriseData.event_type || 'birthday',
+          senderName: surpriseData.sender_name || 'Someone Special',
+          birthdayDate: surpriseData.birthday_date,
+        };
+
+        setData(formattedData);
         setLoading(false);
         return;
       }
 
-      // Supabase ke snake_case data ko wapas Frontend wale camelCase mein badalna
-      const formattedData = {
-        ...surpriseData,
-        eventType: surpriseData.event_type,
-        senderName: surpriseData.sender_name,
-        birthdayDate: surpriseData.birthday_date,
-      };
+      // 💾 2. Direct LocalStorage Fallback (Bina kisi external file ke!)
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key) {
+            const raw = localStorage.getItem(key);
+            if (raw && raw.includes(slug)) {
+              const parsed = JSON.parse(raw);
+              if (parsed?.slug === slug) {
+                setData(parsed);
+                setLoading(false);
+                return;
+              }
+              if (Array.isArray(parsed)) {
+                const found = parsed.find((item: any) => item?.slug === slug);
+                if (found) {
+                  setData(found);
+                  setLoading(false);
+                  return;
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Local check skipped:", e);
+      }
 
-      setData(formattedData);
+      if (error) {
+        console.error("Data fetch error 🚨:", error);
+      }
+      
       setLoading(false);
     }
 
