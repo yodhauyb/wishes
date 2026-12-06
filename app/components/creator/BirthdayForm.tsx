@@ -2,7 +2,7 @@
 'use client';
 import Script from 'next/script'; // Razorpay script loader
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   User, ImageIcon, Calendar, BookOpen, 
@@ -15,6 +15,7 @@ import { GoogleLogin } from '../ui/GoogleLogin';
 import { BirthdayData, Photo, Memory, ThemeType, EventType } from '../../types/birthday';
 import { THEME_CONFIGS } from '@/app/lib/themes';
 import { saveBirthday, DEMO_BIRTHDAY } from '@/app/lib/birthdayStorage';
+import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from '@/app/lib/draftStorage';
 
 // Import builder parts
 import { ThemeSelector } from './ThemeSelector';
@@ -49,7 +50,6 @@ const getLocalDateValue = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-const DRAFT_STORAGE_KEY = 'yodhaai_draft_surprise';
 const RESUME_DRAFT_SESSION_KEY = 'wishmaker_resume_draft_after_google_login';
 
 const getOccasionTemplate = (eventType: EventType, name: string, senderName: string) => {
@@ -106,7 +106,7 @@ const getOccasionTemplate = (eventType: EventType, name: string, senderName: str
   }
 };
 
-export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initialEventType }) => {
+export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?: number; isDecember?: boolean }> = ({ initialEventType, initialStep = 1, isDecember = false }) => {
   // 🔐 1. Auth States & User Profile
   const [user, setUser] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -131,11 +131,16 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
   const [customMusicInput, setCustomMusicInput] = useState('');
   const [isUploadingMusic, setIsUploadingMusic] = useState(false);
   const [uploadedSongName, setUploadedSongName] = useState<string>('');
+  const [isCheckingCustomMusic, setIsCheckingCustomMusic] = useState(false);
+  const [customMusicError, setCustomMusicError] = useState('');
+  const customMusicCheckRef = useRef<(() => void) | null>(null);
 
   const [photos, setPhotos] = useState<Photo[]>(DEMO_BIRTHDAY.photos);
   const [memories, setMemories] = useState<Memory[]>(DEMO_BIRTHDAY.memories);
 
-  const [activeStep, setActiveStep] = useState(1);
+  const [activeStep, setActiveStep] = useState(initialStep);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftSaveWarning, setDraftSaveWarning] = useState(false);
   const [generatedSlug, setGeneratedSlug] = useState<string | null>(null);
   const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
   const [previewScene, setPreviewScene] = useState<number>(0);
@@ -178,43 +183,67 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     setLetter((current) => current.replaceAll(senderName, nextSenderName));
   };
 
-  // 💾 Restore Draft After Google Login Redirect
+  // 💾 Restore the draft on every /create visit, including after Google sign-in.
   useEffect(() => {
-    if (isAuthLoading) return;
+    let isMounted = true;
+    const restoreDraft = async () => {
+      try {
+        try {
+          sessionStorage.removeItem(RESUME_DRAFT_SESSION_KEY);
+        } catch {
+          // Draft recovery should still work if session storage is restricted.
+        }
+        const parsed = await loadLocalDraft<any>();
+        if (isMounted && parsed && typeof parsed === 'object') {
+          if (parsed.eventType !== undefined) setEventType(parsed.eventType);
+          if (parsed.name !== undefined) setName(parsed.name);
+          if (parsed.senderName !== undefined) setSenderName(parsed.senderName);
+          if (parsed.birthdayDate !== undefined) setBirthdayDate(parsed.birthdayDate);
+          if (parsed.intro !== undefined) setIntro(parsed.intro);
+          if (parsed.message !== undefined) setMessage(parsed.message);
+          if (parsed.letter !== undefined) setLetter(parsed.letter);
+          if (parsed.theme !== undefined) setTheme(parsed.theme);
+          if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
+          if (parsed.customMusicInput !== undefined) setCustomMusicInput(parsed.customMusicInput);
+          if (parsed.uploadedSongName !== undefined) setUploadedSongName(parsed.uploadedSongName);
+          if (parsed.photos !== undefined) setPhotos(parsed.photos);
+          if (parsed.memories !== undefined) setMemories(parsed.memories);
+          if (Number.isInteger(parsed.activeStep) && parsed.activeStep >= 1 && parsed.activeStep <= 6) {
+            setActiveStep(parsed.activeStep);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to restore draft:', err);
+        if (isMounted) setDraftSaveWarning(true);
+      } finally {
+        if (isMounted) setDraftReady(true);
+      }
+    };
+    void restoreDraft();
+    return () => { isMounted = false; };
+  }, []);
 
-    const shouldResumeDraft = sessionStorage.getItem(RESUME_DRAFT_SESSION_KEY) === '1';
-    sessionStorage.removeItem(RESUME_DRAFT_SESSION_KEY);
-    const savedDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+  useEffect(() => () => customMusicCheckRef.current?.(), []);
 
-    // A saved draft is only for the OAuth return path. A normal /create visit starts fresh.
-    if (!shouldResumeDraft || !user) {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
+  useEffect(() => {
+    if (!draftReady) return;
+    if (activeStep >= 7) {
+      void clearLocalDraft();
       return;
     }
-    if (!savedDraft) return;
 
-    try {
-      const parsed = JSON.parse(savedDraft);
-      // This browser-only restore runs after hydration so it cannot cause server/client markup to diverge.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (parsed.eventType) setEventType(parsed.eventType);
-      if (parsed.name) setName(parsed.name);
-      if (parsed.senderName) setSenderName(parsed.senderName);
-      if (parsed.birthdayDate) setBirthdayDate(parsed.birthdayDate);
-      if (parsed.intro) setIntro(parsed.intro);
-      if (parsed.message) setMessage(parsed.message);
-      if (parsed.letter) setLetter(parsed.letter);
-      if (parsed.theme) setTheme(parsed.theme);
-      if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
-      if (parsed.photos) setPhotos(parsed.photos);
-      if (parsed.memories) setMemories(parsed.memories);
-      if (parsed.activeStep) setActiveStep(parsed.activeStep);
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-    } catch (err) {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-      console.error('Failed to restore draft:', err);
-    }
-  }, [isAuthLoading, user]);
+    let isMounted = true;
+    void saveLocalDraft({
+      eventType, name, senderName, birthdayDate, intro, message, letter, theme,
+      musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep
+    }).then(() => {
+      if (isMounted) setDraftSaveWarning(false);
+    }).catch((err) => {
+      console.error('Failed to save draft on this device:', err);
+      if (isMounted) setDraftSaveWarning(true);
+    });
+    return () => { isMounted = false; };
+  }, [draftReady, eventType, name, senderName, birthdayDate, intro, message, letter, theme, musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep]);
 
   useEffect(() => {
     const fetchProfileAndSetUser = async (currentUser: any) => {
@@ -276,8 +305,10 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     const file = e.target.files?.[0];
     if (!file) return;
 
+    customMusicCheckRef.current?.();
+    setIsCheckingCustomMusic(false);
+    setCustomMusicError('');
     setIsUploadingMusic(true);
-    setUploadedSongName(file.name);
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `custom-${Date.now()}.${fileExt}`;
@@ -291,20 +322,77 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
           .from('music')
           .getPublicUrl(fileName);
         setMusicUrl(publicUrlData.publicUrl);
+        setUploadedSongName(file.name);
         setPreviewScene(1); // Auto-jump to Scene 1 so music plays right away!
         alert(`🎉 "${file.name}" upload ho gaya aur lag gaya! Niche mini-player ya phone preview mein suno 🎶`);
       } else {
         console.error("Supabase Storage Error:", error);
-        const localUrl = URL.createObjectURL(file);
-        setMusicUrl(localUrl);
-        setPreviewScene(1);
-        alert(`Song preview mein lag gaya hai! (Note: Supabase 'music' bucket mein INSERT policy add kar dena taaki dost ke phone mein bhi baje: ${error?.message})`);
+        setCustomMusicError('Song upload nahi ho paya, isliye ise surprise mein add nahi kiya. Dobara try karein.');
       }
     } catch (err) {
       console.error("Song upload error:", err);
+      setCustomMusicError('Song upload nahi ho paya, isliye ise surprise mein add nahi kiya. Dobara try karein.');
     } finally {
       setIsUploadingMusic(false);
+      e.target.value = '';
     }
+  };
+
+  const handleUseCustomMusic = () => {
+    const url = customMusicInput.trim();
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(url);
+    } catch {
+      setCustomMusicError('Valid direct MP3 link paste karein. YouTube/Spotify links nahi chalenge.');
+      return;
+    }
+
+    if (!['https:', 'http:'].includes(parsedUrl.protocol) || !/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(parsedUrl.pathname)) {
+      setCustomMusicError('Direct audio file link chahiye, jaise .mp3. YouTube/Spotify links nahi chalenge.');
+      return;
+    }
+
+    customMusicCheckRef.current?.();
+    setCustomMusicError('');
+    setIsCheckingCustomMusic(true);
+
+    const audio = new Audio();
+    audio.preload = 'auto';
+    let isSettled = false;
+    let timeoutId: number;
+    const cleanup = () => {
+      if (isSettled) return;
+      isSettled = true;
+      window.clearTimeout(timeoutId);
+      audio.removeEventListener('canplay', onCanPlay);
+      audio.removeEventListener('error', onError);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      customMusicCheckRef.current = null;
+    };
+    const finish = (isPlayable: boolean) => {
+      if (isSettled) return;
+      cleanup();
+      setIsCheckingCustomMusic(false);
+      if (isPlayable) {
+        setMusicUrl(url);
+        setUploadedSongName('Custom Link Song');
+        setPreviewScene(1);
+        setCustomMusicError('');
+      } else {
+        setCustomMusicError('Ye audio link play nahi hua. Public direct MP3 link try karein.');
+      }
+    };
+    const onCanPlay = () => finish(true);
+    const onError = () => finish(false);
+    timeoutId = window.setTimeout(onError, 12000);
+    customMusicCheckRef.current = cleanup;
+    audio.addEventListener('canplay', onCanPlay);
+    audio.addEventListener('error', onError);
+    audio.src = url;
+    audio.load();
   };
 
   const getCurrentData = (): BirthdayData => ({
@@ -319,9 +407,15 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
   const handleGenerate = async () => {
     if (!user) {
       const draftData = {
-        eventType, name, senderName, birthdayDate, intro, message, letter, theme, musicUrl, photos, memories, activeStep: 6
+        eventType, name, senderName, birthdayDate, intro, message, letter, theme,
+        musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep
       };
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftData));
+      try {
+        await saveLocalDraft(draftData);
+      } catch (err) {
+        console.error('Could not save draft before sign-in:', err);
+        setDraftSaveWarning(true);
+      }
       setShowLoginModal(true);
       return;
     }
@@ -399,7 +493,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
       .eq('id', user.id);
       
     setUserProfile((prev: any) => ({ ...prev, surprises_created: (prev?.surprises_created || 0) + 1 }));
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
+    await clearLocalDraft();
     setGeneratedSlug(slug);
     setActiveStep(7); 
   };
@@ -489,8 +583,16 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
     );
   }
 
+  if (!draftReady) {
+    return (
+      <div className="flex justify-center items-center min-h-[60vh]" role="status">
+        <p className="animate-pulse text-sm font-semibold text-zinc-500">Restoring your draft…</p>
+      </div>
+    );
+  }
+
   // 👑 BOSS & 24-HOUR TRIAL LOGIC
-  const isBoss = user?.email === adminEmail;
+  const isBoss = Boolean(adminEmail && user?.email && user.email === adminEmail);
   const isPremium = userProfile?.is_premium;
   
   const signupTimestamp = userProfile?.created_at ? Date.parse(userProfile.created_at) : 0;
@@ -515,27 +617,20 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
             </div>
             <h2 className="text-3xl font-black text-zinc-900 dark:text-white">24-Hour Trial Expired 🥺</h2>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Your 24-hour free VIP trial has ended! Upgrade to WishMaker Pro to continue crafting unlimited magical surprises.
+              Your 24-hour free trial has ended. Your existing surprise links stay available; creating more surprises requires the ₹49/year plan.
             </p>
             
-            {/* 👇 FOMO BANNER START 👇 */}
             <div className="mb-6 mt-4 text-center p-5 border border-pink-500/30 rounded-2xl bg-gradient-to-b from-pink-500/10 to-transparent backdrop-blur-sm">
-              <div className="inline-flex items-center gap-2 px-3 py-1 mb-3 text-xs font-semibold text-pink-600 dark:text-pink-400 bg-pink-500/10 rounded-full border border-pink-500/20">
-                <span className="animate-pulse">🔥</span> Diwali Special Offer
-              </div>
-              
-              <div className="flex items-center justify-center gap-3 mb-2">
-                <span className="text-zinc-400 dark:text-zinc-500 line-through text-lg font-medium">₹199</span>
+              <div className="flex items-center justify-center gap-2 mb-2">
                 <span className="text-pink-500 font-black text-5xl drop-shadow-sm">
                   ₹49<span className="text-lg font-medium text-pink-400">/yr</span>
                 </span>
               </div>
               
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center justify-center gap-1 font-medium mt-3">
-                <span>✨</span> Trusted by 500+ happy users <span>✨</span>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-3">
+                Create unlimited surprises for one year. No automatic renewal.
               </p>
             </div>
-            {/* 👆 FOMO BANNER END 👆 */}
 
             {/* 👇 PROMO CODE UI START 👇 */}
             <div className="flex gap-2 mb-4 w-full">
@@ -559,7 +654,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
               onClick={handlePayment} 
               className="w-full py-4 bg-zinc-900 dark:bg-white text-white dark:text-black font-black rounded-xl shadow-lg hover:scale-[1.02] active:scale-95 transition-all"
             >
-              Unlock Pro Now ({discountApplied ? '₹24' : '₹49'})
+              Get 1 year ({discountApplied ? '₹24.50' : '₹49'})
             </button>
             
             <p className="text-xs text-zinc-400 mt-4">Secure payment powered by Razorpay</p>
@@ -588,7 +683,9 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
               Your Surprise for {name} is Ready! 🎁
             </h3>
             <p className="text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
-              Sign in with Google to save your creation and unlock your <strong>24-Hour Free VIP Trial</strong> to share the link & QR code! (Your progress is safely saved ✨)
+              {draftSaveWarning
+                ? <>Your draft could not be saved on this device. Keep this page open while you sign in.</>
+                : <>Your draft is saved on this device. Sign in to create and share your link. The 24-hour trial starts with your account; existing links stay available after it ends. Creating more surprises then requires ₹49/year.</>}
             </p>
             <div className="py-2 flex justify-center">
               <GoogleLogin />
@@ -665,12 +762,12 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4">
                   {[
-                    { id: 'diwali', icon: '🪔', label: 'Diwali Special', color: 'bg-amber-500', badge: 'TRENDING 🔥' },
+                    { id: 'diwali', icon: '🪔', label: 'Diwali Special', color: 'bg-amber-500' },
                     { id: 'birthday', icon: '🎂', label: 'Birthday', color: 'bg-pink-500' },
                     { id: 'anniversary', icon: '💍', label: 'Anniversary', color: 'bg-rose-500' },
                     { id: 'valentines', icon: '❤️', label: 'Love / Couple', color: 'bg-red-500' },
                     { id: 'rakshabandhan', icon: '🏵️', label: 'Sibling / Bestie', color: 'bg-orange-500' },
-                    { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600' },
+                    { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600', badge: isDecember ? 'IN SEASON 🎄' : undefined },
                     { id: 'newyear', icon: '🎆', label: 'New Year', color: 'bg-amber-500' },
                     { id: 'askout', icon: '💌', label: 'Ask Someone Out', color: 'bg-rose-500' },
                   ].map((event) => (
@@ -761,6 +858,9 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                       <button
                         key={track.id}
                         onClick={() => {
+                          customMusicCheckRef.current?.();
+                          setIsCheckingCustomMusic(false);
+                          setCustomMusicError('');
                           setMusicUrl(track.url);
                           setUploadedSongName('');
                           if (track.url) setPreviewScene(1);
@@ -792,7 +892,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                       <label className="cursor-pointer flex items-center justify-center gap-2 p-3 rounded-2xl border-2 border-dashed border-pink-500/40 bg-pink-500/5 hover:bg-pink-500/10 text-xs font-bold text-pink-600 dark:text-pink-400 transition-all">
                         <Upload size={16} />
                         <span>{isUploadingMusic ? 'Uploading Song...' : 'Upload MP3 File from Phone/PC'}</span>
-                        <input type="file" accept="audio/*" onChange={handleMusicFileUpload} className="hidden" />
+                        <input type="file" accept="audio/*" disabled={isUploadingMusic} onChange={handleMusicFileUpload} className="hidden" />
                       </label>
 
                       {/* Option B: Paste Direct MP3 Link */}
@@ -801,25 +901,28 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
                           type="url"
                           placeholder="Or paste any .mp3 link..."
                           value={customMusicInput}
-                          onChange={(e) => setCustomMusicInput(e.target.value)}
+                          onChange={(e) => {
+                            customMusicCheckRef.current?.();
+                            setIsCheckingCustomMusic(false);
+                            setCustomMusicInput(e.target.value);
+                            setCustomMusicError('');
+                          }}
+                          disabled={isCheckingCustomMusic || isUploadingMusic}
                           className="flex-1 px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-pink-500"
                         />
                         <button
                           type="button"
-                          onClick={() => {
-                            if (customMusicInput.trim()) {
-                              setMusicUrl(customMusicInput.trim());
-                              setUploadedSongName('Custom Link Song');
-                              setPreviewScene(1);
-                              alert("Custom song link applied! Niche player mein test karo 🎶");
-                            }
-                          }}
-                          className="px-3 py-2 bg-zinc-900 dark:bg-white text-white dark:text-black rounded-xl text-xs font-bold"
+                          onClick={handleUseCustomMusic}
+                          disabled={isCheckingCustomMusic || isUploadingMusic}
+                          className="px-3 py-2 bg-zinc-900 dark:bg-white text-white dark:text-black rounded-xl text-xs font-bold disabled:opacity-50"
                         >
-                          Use
+                          {isCheckingCustomMusic ? 'Checking…' : 'Use'}
                         </button>
                       </div>
                     </div>
+
+                    {isCheckingCustomMusic && <p className="text-xs text-zinc-500" role="status">Checking that this audio link can play…</p>}
+                    {customMusicError && <p className="text-xs font-semibold text-rose-500" role="alert">{customMusicError}</p>}
 
                     {/* 👇 ACTIVE SONG STATUS & MINI AUDIO PLAYER 👇 */}
                     {musicUrl && (
@@ -869,6 +972,17 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType }> = ({ initia
             </div>
           )}
         </div>
+
+        {activeStep === 1 && (
+          <div className="fixed inset-x-4 bottom-4 z-[60] lg:hidden" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
+            <button
+              onClick={() => setActiveStep(2)}
+              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-4 text-sm font-black text-white shadow-xl shadow-pink-900/30"
+            >
+              <span>Continue</span><ArrowRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* RIGHT PANE - SMARTPHONE SIMULATOR */}

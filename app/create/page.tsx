@@ -15,9 +15,14 @@ export default async function CreateSurprisePage({
 }) {
   const { occasion } = await searchParams;
   const requestedOccasion = Array.isArray(occasion) ? occasion[0] : occasion;
-  const initialEventType = VALID_OCCASIONS.includes(requestedOccasion as EventType)
+  const hasRequestedOccasion = VALID_OCCASIONS.includes(requestedOccasion as EventType);
+  const initialEventType = hasRequestedOccasion
     ? (requestedOccasion as EventType)
     : 'birthday';
+  const isDecemberInIndia = new Intl.DateTimeFormat('en-US', {
+    month: 'numeric',
+    timeZone: 'Asia/Kolkata',
+  }).format(new Date()) === '12';
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50">
@@ -63,7 +68,12 @@ export default async function CreateSurprisePage({
 
         {/* Form and Preview Layout */}
         <main>
-          <BirthdayForm key={initialEventType} initialEventType={initialEventType} />
+          <BirthdayForm
+            key={initialEventType}
+            initialEventType={initialEventType}
+            initialStep={hasRequestedOccasion ? 2 : 1}
+            isDecember={isDecemberInIndia}
+          />
         </main>
       </div>
     </div>
