@@ -183,16 +183,22 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
     setLetter((current) => current.replaceAll(senderName, nextSenderName));
   };
 
-  // 💾 Restore the draft on every /create visit, including after Google sign-in.
+  // 💾 Resume only an interrupted edit, reload, or Google sign-in return.
   useEffect(() => {
     let isMounted = true;
     const restoreDraft = async () => {
       try {
+        const resumeAfterLogin = sessionStorage.getItem(RESUME_DRAFT_SESSION_KEY) === '1';
         try {
           sessionStorage.removeItem(RESUME_DRAFT_SESSION_KEY);
         } catch {
           // Draft recovery should still work if session storage is restricted.
         }
+
+        const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+        const shouldRestoreDraft = resumeAfterLogin || navigation?.type === 'reload' || navigation?.type === 'back_forward';
+        if (!shouldRestoreDraft) return;
+
         const parsed = await loadLocalDraft<any>();
         if (isMounted && parsed && typeof parsed === 'object') {
           if (parsed.eventType !== undefined) setEventType(parsed.eventType);
