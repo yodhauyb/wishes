@@ -71,7 +71,7 @@ export default async function CreateSurprisePage({
           <BirthdayForm
             key={initialEventType}
             initialEventType={initialEventType}
-            initialStep={hasRequestedOccasion ? 2 : 1}
+            initialStep={1}
             isDecember={isDecemberInIndia}
           />
         </main>
