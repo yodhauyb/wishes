@@ -617,7 +617,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             </div>
             <h2 className="text-3xl font-black text-zinc-900 dark:text-white">24-Hour Trial Expired 🥺</h2>
             <p className="text-zinc-600 dark:text-zinc-400 text-sm">
-              Your 24-hour free trial has ended. Your existing surprise links stay available; creating more surprises requires the ₹49/year plan.
+              Your 24-hour free trial has ended. Existing surprise links remain available while WishMaker and their content are available; creating more surprises requires the ₹49/year plan.
             </p>
             
             <div className="mb-6 mt-4 text-center p-5 border border-pink-500/30 rounded-2xl bg-gradient-to-b from-pink-500/10 to-transparent backdrop-blur-sm">
@@ -685,7 +685,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             <p className="text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
               {draftSaveWarning
                 ? <>Your draft could not be saved on this device. Keep this page open while you sign in.</>
-                : <>Your draft is saved on this device. Sign in to create and share your link. The 24-hour trial starts with your account; existing links stay available after it ends. Creating more surprises then requires ₹49/year.</>}
+                : <>Your draft is saved on this device. Sign in to create and share your link. The 24-hour trial starts with your account. Existing links remain available while WishMaker and their content are available; creating more surprises after the trial requires ₹49/year.</>}
             </p>
             <div className="py-2 flex justify-center">
               <GoogleLogin />
