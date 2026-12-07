@@ -672,7 +672,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
 
   // 🎨 4. Main Form UI 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start relative pb-20 lg:pb-0">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start relative pb-32 lg:pb-0">
       
       {/* 🔐 LOGIN MODAL (Shows only when guest clicks Generate on Step 6!) */}
       {showLoginModal && !user && (
@@ -756,7 +756,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
           </div>
         )}
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 p-5 md:p-8 rounded-[2rem] shadow-xl min-h-[500px] flex flex-col justify-between">
+        <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 p-4 sm:p-5 md:p-8 rounded-[2rem] shadow-xl min-h-[420px] sm:min-h-[500px] flex flex-col justify-between">
           <AnimatePresence mode="wait">
             
             {/* STEP 1: CHOOSE OCCASION */}
@@ -961,7 +961,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
 
           {/* Navigation Buttons */}
           {activeStep < 7 && (
-            <div className="flex justify-between items-center pt-6 mt-8 border-t border-zinc-100 dark:border-zinc-800">
+            <div className="hidden lg:flex justify-between items-center pt-6 mt-8 border-t border-zinc-100 dark:border-zinc-800">
               <button onClick={() => setActiveStep((prev) => Math.max(1, prev - 1))} disabled={activeStep === 1} className="flex items-center gap-2 text-sm font-bold px-5 py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 disabled:opacity-30 transition-all">
                 <ArrowLeft size={16} /><span>Back</span>
               </button>
@@ -979,14 +979,36 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
           )}
         </div>
 
-        {activeStep === 1 && (
-          <div className="fixed inset-x-4 bottom-4 z-[60] lg:hidden" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
-            <button
-              onClick={() => setActiveStep(2)}
-              className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-4 text-sm font-black text-white shadow-xl shadow-pink-900/30"
-            >
-              <span>Continue</span><ArrowRight size={16} />
-            </button>
+        {activeStep < 7 && (
+          <div
+            className="fixed inset-x-0 bottom-0 z-[60] border-t border-zinc-200/80 bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/95 lg:hidden"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
+          >
+            <div className="mx-auto flex max-w-xl items-center gap-3">
+              <button
+                onClick={() => setActiveStep((prev) => Math.max(1, prev - 1))}
+                disabled={activeStep === 1}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-bold text-zinc-800 disabled:opacity-40 dark:bg-zinc-800 dark:text-white"
+              >
+                <ArrowLeft size={16} /><span>Back</span>
+              </button>
+              <span className="flex-1 text-center text-xs font-bold text-zinc-500">Step {activeStep} of 6</span>
+              {activeStep < 6 ? (
+                <button
+                  onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 text-sm font-black text-white shadow-lg shadow-pink-900/20"
+                >
+                  <span>Continue</span><ArrowRight size={16} />
+                </button>
+              ) : (
+                <button
+                  onClick={handleGenerate}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-sm font-black text-white shadow-lg shadow-emerald-900/20"
+                >
+                  <CheckCircle size={16} /><span>{user ? 'Generate' : 'Save & Share'}</span>
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>
