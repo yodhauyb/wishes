@@ -10,8 +10,8 @@ export const GoogleLogin = () => {
     await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        // Login ke baad user ko wapas 'create' page par bhejenge
-        redirectTo: `${window.location.origin}/create`, 
+        // Use the production host so OAuth returns to the same origin as the local draft.
+        redirectTo: 'https://www.wishmaker.sbs/create',
       },
     });
   };
