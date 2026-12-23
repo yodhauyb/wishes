@@ -27,12 +27,11 @@ function Recipient({slug}: {slug:string}) {
       
       const supabase = createClient();
 
-      // 🚀 1. Supabase Cloud se data fetch karo
-      const { data: surpriseData, error } = await supabase
-        .from('surprises')
-        .select('*')
-        .eq('slug', slug)
-        .maybeSingle();
+      // Keep older deployments working until the database migration is installed.
+      const lookup = await supabase.rpc('wm_gift_by_slug', {gift_slug: slug});
+      const {data: surpriseData, error} = lookup.error?.code === 'PGRST202'
+        ? await supabase.from('surprises').select('*').eq('slug',slug).maybeSingle()
+        : lookup;
 
       if (surpriseData) {
         const formattedData = {
@@ -47,34 +46,6 @@ function Recipient({slug}: {slug:string}) {
         setData(formattedData);
         setLoading(false);
         return;
-      }
-
-      // 💾 2. Direct LocalStorage Fallback (Bina kisi external file ke!)
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key) {
-            const raw = localStorage.getItem(key);
-            if (raw && raw.includes(slug)) {
-              const parsed = JSON.parse(raw);
-              if (parsed?.slug === slug) {
-                setData(parsed);
-                setLoading(false);
-                return;
-              }
-              if (Array.isArray(parsed)) {
-                const found = parsed.find((item: any) => item?.slug === slug);
-                if (found) {
-                  setData(found);
-                  setLoading(false);
-                  return;
-                }
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.warn("Local check skipped:", e);
       }
 
       if (error) {
