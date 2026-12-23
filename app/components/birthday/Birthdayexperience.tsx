@@ -6,12 +6,14 @@ import { motion } from 'framer-motion';
 import { BirthdayData } from '../../types/birthday';
 import { THEME_CONFIGS } from '../../lib/themes';
 
+import { Depth } from './GiftLock';
 import { MusicPlayer } from './MusicPlayer';
 import { PreIntro } from './PreIntro';
 import { BirthdayIntro } from './BirthdayIntro';
 import { NameReveal } from './NameReveal';
 import { BirthdayMessage } from './BirthdayMessage';
-import { PhotoGallery } from './PhotoGallery';
+import { Scratch, WishWall } from '../birthday/Extras';
+import { Cake, Prints, Puzzle, momentFlow } from '../birthday/Moments';
 import { MemoryTimeline } from './MemoryTimeline';
 import { LetterSection } from './LetterSection';
 import { GiftBox } from './GiftBox';
@@ -33,6 +35,10 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
     return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime() : 0;
   })();
   const themeConfig = THEME_CONFIGS[data.theme] || THEME_CONFIGS['water'];
+  const afterLetter = data.eventType === 'askout' || data.scratch?.trim() ? 8 : 7;
+  const afterNotes = data.scratch?.trim() ? 11 : afterLetter;
+  const extras = data.wishes?.length ? 12 : afterNotes;
+  const flow = momentFlow(data.eventType, data.photos, data.memories);
   const isDiwali = (data.eventType as string) === 'diwali';
 
   if (unlockAt > now) {
@@ -65,7 +71,7 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
   }
 
   return (
-    <main className={`relative w-full h-screen overflow-hidden flex flex-col justify-between ${themeConfig.bgClass}`}>
+    <main className={`relative w-full h-dvh overflow-hidden flex flex-col justify-between ${themeConfig.bgClass}`}>
       
       {/* 🌟 ANIMATED BACKGROUND IMAGE CONTAINER */}
       <div className="absolute inset-0 overflow-hidden z-0">
@@ -85,6 +91,7 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
         <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
       </div>
 
+      <Depth theme={data.theme}/>
       <MusicPlayer url={data.music || ''} isPlaying={scene > 0} />
 
       {/* Decorative Floating Particles for Diwali vs Hearts */}
@@ -98,16 +105,20 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
       </div>
 
       {/* Main Content Viewer */}
-      <div className="grow relative z-10 flex flex-col justify-center max-w-md mx-auto w-full h-full">
+      <div className="flex-1 min-h-0 relative z-10 flex flex-col justify-center max-w-md mx-auto w-full">
         {scene === 0 && <PreIntro themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(1)} />}
         {scene === 1 && <BirthdayIntro name={data.name} eventType={data.eventType} onOpen={() => setScene(2)} />}
         {scene === 2 && <NameReveal name={data.name} eventType={data.eventType} onNext={() => setScene(3)} />}
-        {scene === 3 && <BirthdayMessage message={data.message} name={data.name} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(data.eventType === 'askout' ? 6 : 4)} />}
+        {scene === 3 && <BirthdayMessage message={data.message} name={data.name} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(flow.greeting)} />}
         
         {/* Diwali mein PhotoGallery ke baad boring MemoryTimeline (Scene 5) skip karke seedha Festive Card (Scene 6) par jayega! */}
-        {scene === 4 && <PhotoGallery photos={data.photos} themeConfig={themeConfig} onNext={() => setScene(isDiwali ? 6 : 5)} />}
-        {scene === 5 && <MemoryTimeline memories={data.memories} themeConfig={themeConfig} onNext={() => setScene(6)} />}
-        {scene === 6 && <LetterSection letter={data.letter} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(data.eventType === 'askout' ? 8 : 7)} />}
+        {scene === 9 && <Cake onNext={() => setScene(flow.gallery)} />}
+        {scene === 4 && <Prints photos={data.photos} onNext={() => setScene(flow.timeline)} />}
+        {scene === 10 && data.photos?.[0] && <Puzzle photo={data.photos[0]} onNext={() => setScene(6)} />}
+        {scene === 5 && <MemoryTimeline memories={data.memories} themeConfig={themeConfig} onNext={() => setScene(flow.puzzle)} />}
+        {scene === 6 && <LetterSection letter={data.letter} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(extras)} />}
+        {scene === 12 && <WishWall notes={data.wishes || []} onNext={() => setScene(afterNotes)} />}
+        {scene === 11 && <Scratch text={data.scratch || ''} onNext={() => setScene(afterLetter)} />}
         
         {/* Passed eventType to GiftBox so it shows Diwali Shagun Lifafa or Anniversary Capsule! */}
         {scene === 7 && <GiftBox themeConfig={themeConfig} name={data.name} eventType={data.eventType} onNext={() => setScene(8)} />}

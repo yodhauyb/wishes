@@ -1,24 +1,26 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
   Gift,
-  Eye,
+  MailOpen,
   ArrowRight,
   QrCode,
   Heart,
-  Smartphone,
+  RotateCcw,
   ShieldCheck,
   ChevronDown,
   Palette,
 } from 'lucide-react';
 
+import styles from './postcard.module.css';
+
 const EVENTS = [
   {
-    id: 'birthday',
+    id: 'birthday', image: 'fairy-lights', title: 'Happy birthday', note: 'I still laugh when I think about that midnight cake disaster. Same time next year?', description: 'Turn an inside joke, a birthday wish and your favourite photos into a story.',
     name: 'Birthday',
     icon: '🎂',
     color: 'text-pink-500',
@@ -26,7 +28,7 @@ const EVENTS = [
     gradient: 'from-pink-500/20 to-transparent',
   },
   {
-    id: 'anniversary',
+    id: 'anniversary', image: 'anime-couple', title: 'Happy anniversary', note: 'I’d take that wrong turn again. It led us to our favourite little café.', description: 'Revisit your first date and the little moments that came after.',
     name: 'Anniversary',
     icon: '💍',
     color: 'text-rose-500',
@@ -34,7 +36,7 @@ const EVENTS = [
     gradient: 'from-rose-500/20 to-transparent',
   },
   {
-    id: 'rakshabandhan',
+    id: 'rakshabandhan', image: 'vintage-summer', title: 'Happy Rakhi', note: 'You can have the last chocolate today. Tomorrow we’re back to fighting over it.', description: 'Bring back childhood photos and the jokes only you two get.',
     name: 'Rakhi',
     icon: '🏵️',
     color: 'text-orange-500',
@@ -42,7 +44,7 @@ const EVENTS = [
     gradient: 'from-orange-500/20 to-transparent',
   },
   {
-    id: 'valentines',
+    id: 'valentines', image: 'romantic-hearts', title: 'My favourite person', note: 'Even a trip to the grocery store feels like a date when it’s with you.', description: 'Pair a love letter with the moments that made you fall for them.',
     name: "Valentine's",
     icon: '🌹',
     color: 'text-red-500',
@@ -50,7 +52,7 @@ const EVENTS = [
     gradient: 'from-red-500/20 to-transparent',
   },
   {
-    id: 'christmas',
+    id: 'christmas', image: 'fairy-lights', title: 'Merry Christmas', note: 'I saved you the seat by the window and the biggest slice of plum cake.', description: 'Send a little warmth home with a Christmas letter and family photos.',
     name: 'Christmas',
     icon: '🎄',
     color: 'text-emerald-400',
@@ -58,7 +60,7 @@ const EVENTS = [
     gradient: 'from-emerald-500/20 to-transparent',
   },
   {
-    id: 'newyear',
+    id: 'newyear', image: 'midnight-sky', title: 'Happy New Year', note: 'More train rides, more chai stops and a few less missed trains this year?', description: 'Look back at your best memories and make a plan for the next one.',
     name: 'New Year',
     icon: '🎆',
     color: 'text-amber-400',
@@ -66,13 +68,14 @@ const EVENTS = [
     gradient: 'from-amber-500/20 to-transparent',
   },
   {
-    id: 'askout',
+    id: 'askout', image: 'tulips-butterfly', title: 'A little question', note: 'Coffee and a walk this Sunday? I’d love to spend some time with you. No pressure.', description: 'Ask them out with a personal note and space to say yes or no.',
     name: 'Ask Someone Out',
     icon: '💌',
     color: 'text-rose-400',
     bg: 'bg-rose-500',
     gradient: 'from-rose-500/20 to-transparent',
   },
+  { id: 'diwali', image: 'fairy-lights', title: 'Happy Diwali', note: 'The diya on our balcony is for you. Can’t wait to celebrate together again.', description: 'Light a virtual diya and send a festive note to someone far away.', name: 'Diwali', icon: '🪔', color: 'text-amber-300', bg: 'bg-amber-600', gradient: 'from-amber-500/20 to-transparent' },
 ];
 
 const STEPS = [
@@ -141,30 +144,17 @@ export default function HomePage() {
   const [currentEventIndex, setCurrentEventIndex] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  useEffect(() => {
-    const resetHomeScroll = () => {
-      if (!window.location.hash) {
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-      }
-    };
+  const [opened, setOpened] = useState(false);
+  const [name, setName] = useState('');
+  const active = EVENTS[currentEventIndex];
 
-    const previousScrollRestoration = window.history.scrollRestoration;
-    window.history.scrollRestoration = 'manual';
-    window.addEventListener('pageshow', resetHomeScroll);
-    resetHomeScroll();
-
-    const interval = setInterval(() => {
-      setCurrentEventIndex((prev) => (prev + 1) % EVENTS.length);
-    }, 2500);
-
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener('pageshow', resetHomeScroll);
-      window.history.scrollRestoration = previousScrollRestoration;
-    };
-  }, []);
-
-  const activeEvent = EVENTS[currentEventIndex];
+  function personalize() {
+    try {
+      sessionStorage.setItem('wm-preview-' + active.id, name.trim());
+    } catch {
+      // The creator remains usable when storage is blocked.
+    }
+  }
 
   return (
     <div className="min-h-screen overflow-x-hidden scroll-smooth bg-zinc-950 font-sans text-white">
@@ -186,121 +176,55 @@ export default function HomePage() {
             href="#demos"
             className="hidden text-sm font-bold text-zinc-400 transition-colors hover:text-white sm:block"
           >
-            Examples
+            Occasions
           </Link>
 
           <Link
             href="/examples"
             className="rounded-full bg-pink-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-pink-500/20 transition-all hover:scale-105 hover:bg-pink-600"
           >
-            See Examples →
+            Full demos →
           </Link>
         </div>
       </nav>
 
-      {/* Hero */}
-      <main className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-16 px-6 pb-28 pt-16 lg:flex-row lg:pt-20">
-        <div className="z-10 flex-1 text-left">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-pink-500/20 bg-pink-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-pink-400">
-            <Sparkles size={14} />
-            <span>Personalized Digital Surprises</span>
+      <main className={styles.hero}>
+        <div className={styles.copy}>
+          <div className={styles.kicker}><Sparkles size={16}/> A digital gift, made by you</div>
+          <h1>Send a little<br/><em>piece of you.</em></h1>
+          <p>Turn your photos, music and a personal letter into a surprise they can open from a link or QR code.</p>
+          <div className={styles.fields}>
+            <label>Occasion
+              <select value={currentEventIndex} onChange={e => {
+                setCurrentEventIndex(Number(e.target.value));
+                setOpened(false);
+              }}>
+                {EVENTS.map((event, i) => <option key={event.id} value={i}>{event.name}</option>)}
+              </select>
+            </label>
+            <label>Their name
+              <input placeholder="Try Priya" maxLength={32} value={name} onChange={e => setName(e.target.value)}/>
+            </label>
           </div>
-
-          <h1 className="mb-6 text-4xl font-black leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">
-            Create a
-            <br />
-            <span className="text-pink-500">Personal Surprise</span>
-            <br />
-            They&apos;ll Remember
-          </h1>
-
-          <p className="mb-10 max-w-xl text-lg leading-relaxed text-zinc-400">
-            Make a digital birthday, holiday or just-because surprise with your own
-            words, photos and music. Preview it first, then share by link or QR code.
-            Plans start at ₹49 per year.
-          </p>
-
-          <div className="flex flex-col items-center gap-4 sm:flex-row">
-            <Link
-              href="/create?occasion=birthday"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 px-8 py-4 font-black text-white shadow-xl shadow-pink-500/20 transition-all hover:scale-105 sm:w-auto"
-            >
-              Create Your Surprise
-              <Gift size={18} />
-            </Link>
-
-            <Link
-              href="/examples"
-              className="flex w-full items-center justify-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900 px-8 py-4 font-bold text-white transition-all hover:bg-zinc-800 sm:w-auto"
-            >
-              <Eye size={18} />
-              Preview Examples
-            </Link>
-          </div>
-
-          <div className="mt-12 flex items-center gap-6 border-t border-zinc-900 pt-10 sm:gap-8">
-            <div>
-              <p className="text-3xl font-black">7+</p>
-              <p className="mt-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Occasions
-              </p>
-            </div>
-
-            <div>
-              <p className="text-3xl font-black">QR</p>
-              <p className="mt-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Easy Sharing
-              </p>
-            </div>
-
-            <div>
-              <p className="text-3xl font-black">₹49</p>
-              <p className="mt-1 text-xs font-bold uppercase tracking-widest text-zinc-500">
-                Per Year
-              </p>
-            </div>
-          </div>
+          <Link className={styles.create} href={'/create?occasion=' + active.id + '&from=preview'} onClick={personalize}>
+            Create your surprise <ArrowRight size={19}/>
+          </Link>
+          <small>Free to preview · ₹49/year to share · No auto-renewal</small>
         </div>
-
-        {/* Phone Preview */}
-        <div className="relative hidden w-full max-w-md flex-1 md:block">
-          <div className="relative aspect-[9/17] overflow-hidden rounded-[3rem] border-8 border-zinc-800 bg-zinc-900 p-4 shadow-2xl transition-transform duration-700 hover:rotate-0 lg:rotate-[-3deg]">
-            <div className="absolute left-1/2 top-0 z-20 h-6 w-1/3 -translate-x-1/2 rounded-b-xl bg-zinc-800" />
-
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 p-6 text-center">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeEvent.name}
-                  initial={{ scale: 0.85, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  exit={{ scale: 0.9, opacity: 0 }}
-                  transition={{ duration: 0.35 }}
-                  className="flex flex-col items-center"
-                >
-                  <span className="mb-6 text-7xl drop-shadow-2xl">
-                    {activeEvent.icon}
-                  </span>
-
-                  <h2 className="mb-2 text-xl font-black uppercase tracking-widest">
-                    Happy {activeEvent.name}
-                  </h2>
-
-                  <p className="text-xs italic text-zinc-500">
-                    A magical surprise awaits inside...
-                  </p>
-
-                  <div
-                    className={`mt-8 rounded-full px-6 py-2 text-xs font-bold uppercase tracking-wider ${activeEvent.bg}/20 ${activeEvent.color} animate-pulse`}
-                  >
-                    Tap to Open
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-
-          <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-pink-500/20 blur-[100px]" />
-          <div className="pointer-events-none absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-orange-500/20 blur-[100px]" />
+        <div className={styles.stage} style={{backgroundImage: 'linear-gradient(#210f2a66,#180c20a6),url(/images/' + active.image + '.jpg)'}}>
+          <span className={styles.badge}>Interactive sample</span>
+          <button type="button" className={styles.gift} aria-expanded={opened} onClick={() => setOpened(!opened)}>
+            <span className={styles.envelope}>
+              <span className={styles.paper} aria-live="polite">
+                <span>{active.icon}</span>
+                <strong>{opened ? active.title + ', ' : 'For '}{name.trim() || 'Priya'}{opened ? '!' : ''}</strong>
+                {opened && <span>{active.note}</span>}
+              </span>
+              <span className={styles.fold}/>
+              <span className={styles.seal}><Heart size={26} fill="currentColor"/></span>
+            </span>
+            <span className={styles.action}>{opened ? <><RotateCcw size={16}/> Replay</> : <><MailOpen size={18}/> Tap to open</>}</span>
+          </button>
         </div>
       </main>
 
@@ -316,11 +240,11 @@ export default function HomePage() {
             </p>
 
             <h2 className="mb-4 text-4xl font-black tracking-tight lg:text-5xl">
-              Explore the Experiences
+              Who are you celebrating?
             </h2>
 
             <p className="mx-auto max-w-2xl text-zinc-400">
-              Explore birthday, Christmas, New Year and thoughtful invitation ideas. Open a sample or start creating with a free preview.
+              Pick an occasion to start with a ready-to-edit message.
             </p>
           </div>
 
@@ -334,7 +258,8 @@ export default function HomePage() {
                   className={`absolute left-0 top-0 h-full w-full bg-gradient-to-b ${event.gradient} opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
                 />
 
-                <div className="relative z-10">
+                <div className="relative z-10 flex h-full flex-col">
+                  <div aria-hidden="true" className="-mx-6 -mt-6 mb-[-2rem] h-36 bg-cover bg-center" style={{backgroundImage: 'linear-gradient(transparent,#18181b),url(/images/' + event.image + '.jpg)'}}/>
                   <div
                     className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl ${event.bg} text-2xl shadow-lg shadow-black/50 transition-transform duration-300 group-hover:scale-110`}
                   >
@@ -342,12 +267,11 @@ export default function HomePage() {
                   </div>
 
                   <h3 className="mb-2 text-xl font-bold">
-                    {event.name} Surprise
+                    {event.name}
                   </h3>
 
-                  <p className="mb-8 text-sm leading-relaxed text-zinc-400">
-                    Discover a personalized digital surprise for celebrating
-                    your special {event.name.toLowerCase()} moments.
+                  <p className="mb-8 flex-1 text-sm leading-relaxed text-zinc-400">
+                    {event.description}
                   </p>
 
                   <Link
@@ -362,7 +286,7 @@ export default function HomePage() {
                     }
                     className={`flex items-center gap-2 text-sm font-bold ${event.color} transition-colors hover:text-white`}
                   >
-                    Create This
+                    Create this
                     <ArrowRight
                       size={16}
                       className="transition-transform group-hover:translate-x-1"

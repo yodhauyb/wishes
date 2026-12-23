@@ -1,5 +1,7 @@
 // @ts-nocheck
 'use client';
+import { GiftLock, LockSettings, Depth } from '../birthday/GiftLock';
+import { sealGift, lockError } from '../../lib/giftLock';
 import Script from 'next/script'; // Razorpay script loader
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -14,7 +16,7 @@ import { GoogleLogin } from '../ui/GoogleLogin';
 
 import { BirthdayData, Photo, Memory, ThemeType, EventType } from '../../types/birthday';
 import { THEME_CONFIGS } from '@/app/lib/themes';
-import { saveBirthday, DEMO_BIRTHDAY } from '@/app/lib/birthdayStorage';
+import { DEMO_BIRTHDAY } from '@/app/lib/birthdayStorage';
 import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from '@/app/lib/draftStorage';
 
 // Import builder parts
@@ -29,7 +31,10 @@ import { PreIntro } from '../birthday/PreIntro';
 import { BirthdayIntro } from '../birthday/BirthdayIntro';
 import { NameReveal } from '../birthday/NameReveal';
 import { BirthdayMessage } from '../birthday/BirthdayMessage';
-import { PhotoGallery } from '../birthday/PhotoGallery';
+import { GroupInvite } from './GroupInvite';
+import type { Wish } from '../birthday/Extras';
+import { Scratch, WishWall } from '../birthday/Extras';
+import { Cake, Prints, Puzzle, momentFlow } from '../birthday/Moments';
 import { MemoryTimeline } from '../birthday/MemoryTimeline';
 import { LetterSection } from '../birthday/LetterSection';
 import { GiftBox } from '../birthday/GiftBox';
@@ -106,7 +111,25 @@ const getOccasionTemplate = (eventType: EventType, name: string, senderName: str
   }
 };
 
-export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?: number; isDecember?: boolean }> = ({ initialEventType, initialStep = 1, isDecember = false }) => {
+type LetterTone = 'default' | 'heartfelt' | 'funny' | 'simple';
+
+const getSuggestedLetter = (eventType: EventType, name: string, senderName: string, tone: LetterTone): string => {
+  if (eventType !== 'birthday' || tone === 'default') {
+    return getOccasionTemplate(eventType, name, senderName).letter;
+  }
+  const recipient = name.trim() || 'Friend';
+  const sender = senderName.trim() || 'Someone special';
+  switch (tone) {
+    case 'heartfelt':
+      return `Dear ${recipient},\n\nHappy Birthday! Thank you for being exactly who you are. The little moments with you mean more than words can say. I hope this year brings you as much happiness as you bring to the people around you.\n\nWith love,\n${sender}`;
+    case 'funny':
+      return `Hey ${recipient},\n\nAnother year older, another excuse to eat cake! I hope your birthday is full of laughter, good surprises and absolutely zero boring moments. Never stop being wonderfully you.\n\nYour fellow cake enthusiast,\n${sender}`;
+    default:
+      return `Dear ${recipient},\n\nHappy Birthday! Wishing you a lovely day and a wonderful year ahead. I'm so glad you're in my life.\n\nFrom,\n${sender}`;
+  }
+};
+
+export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: EventType; initialStep?: number; isDecember?: boolean }> = ({ fromPreview, initialEventType, initialStep = 1, isDecember = false }) => {
   // 🔐 1. Auth States & User Profile
   const [user, setUser] = useState<any>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
@@ -125,9 +148,10 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
   const [intro, setIntro] = useState(initialTemplate.intro);
   const [message, setMessage] = useState(initialTemplate.message);
   const [letter, setLetter] = useState(initialTemplate.letter);
+  const [letterTone, setLetterTone] = useState<LetterTone>('default');
   
   const [theme, setTheme] = useState<ThemeType>(initialTemplate.theme || 'water');
-  const [musicUrl, setMusicUrl] = useState(MUSIC_OPTIONS[0].url);
+  const [musicUrl, setMusicUrl] = useState('');
   const [customMusicInput, setCustomMusicInput] = useState('');
   const [isUploadingMusic, setIsUploadingMusic] = useState(false);
   const [uploadedSongName, setUploadedSongName] = useState<string>('');
@@ -135,13 +159,23 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
   const [customMusicError, setCustomMusicError] = useState('');
   const customMusicCheckRef = useRef<(() => void) | null>(null);
 
+  const [readingPhotos,setReadingPhotos]=useState(false);
   const [photos, setPhotos] = useState<Photo[]>(DEMO_BIRTHDAY.photos);
   const [memories, setMemories] = useState<Memory[]>(DEMO_BIRTHDAY.memories);
 
   const [activeStep, setActiveStep] = useState(initialStep);
   const [draftReady, setDraftReady] = useState(false);
   const [draftSaveWarning, setDraftSaveWarning] = useState(false);
+  const [scratch,setScratch]=useState('');
+  const [wishes,setWishes]=useState<Wish[]>([]);
+  const [invite,setInvite]=useState('');
+  const [locked, setLocked] = useState(false);
+  const [password, setPassword] = useState('');
+  const [hint, setHint] = useState('');
+  const [publishedLocked,setPublishedLocked]=useState(false);
   const [generatedSlug, setGeneratedSlug] = useState<string | null>(null);
+  const generatingRef = useRef(false);
+  const [isGenerating, setIsGenerating] = useState(false);
   const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
   const [previewScene, setPreviewScene] = useState<number>(0);
 
@@ -160,29 +194,54 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
     }
   };
 
+  // Update only untouched suggestions. A name can be a single letter while
+  // typing, so replacing matching substrings would corrupt words and custom text.
+  const updateSuggestedText = (
+    nextEventType: EventType,
+    nextName: string,
+    nextSenderName: string
+  ) => {
+    const previous = getOccasionTemplate(eventType, name, senderName);
+    const next = getOccasionTemplate(nextEventType, nextName, nextSenderName);
+    const previousLetter = getSuggestedLetter(eventType, name, senderName, letterTone);
+    const nextLetter = getSuggestedLetter(nextEventType, nextName, nextSenderName, nextEventType === eventType ? letterTone : 'default');
+    setIntro((current) => current === previous.intro ? next.intro : current);
+    setMessage((current) => current === previous.message ? next.message : current);
+    setLetter((current) => current === previousLetter ? nextLetter : current);
+  };
+
   const handleOccasionChange = (nextEventType: EventType) => {
-    const template = getOccasionTemplate(nextEventType, name, senderName);
+    if (nextEventType === eventType) return;
+    updateSuggestedText(nextEventType, name, senderName);
     setEventType(nextEventType);
-    setIntro(template.intro);
-    setMessage(template.message);
-    setLetter(template.letter);
+    setPreviewScene(locked ? -1 : 0);
+    setLetterTone('default');
+    const template = getOccasionTemplate(nextEventType, name, senderName);
     if (template.theme) setTheme(template.theme);
   };
 
   const handleRecipientNameChange = (nextName: string) => {
+    updateSuggestedText(eventType, nextName, senderName);
     setName(nextName);
-    if (!name) return;
-    setIntro((current) => current.replaceAll(name, nextName));
-    setMessage((current) => current.replaceAll(name, nextName));
-    setLetter((current) => current.replaceAll(name, nextName));
   };
 
   const handleSenderNameChange = (nextSenderName: string) => {
+    updateSuggestedText(eventType, name, nextSenderName);
     setSenderName(nextSenderName);
-    if (!senderName) return;
-    setLetter((current) => current.replaceAll(senderName, nextSenderName));
   };
 
+  const chooseLetterTone = (tone: LetterTone) => {
+    const previousSuggestion = getSuggestedLetter(eventType, name, senderName, letterTone);
+    const nextSuggestion = getSuggestedLetter(eventType, name, senderName, tone);
+    if (letter !== previousSuggestion && letter !== nextSuggestion &&
+        !window.confirm('Replace your current letter with this suggested letter?')) return;
+    setLetterTone(tone);
+    setLetter(nextSuggestion);
+  };
+
+  const resetSuggestedLetter = () => chooseLetterTone('default');
+
+  const previewApplied = useRef(false);
   // 💾 Resume only an interrupted edit, reload, or Google sign-in return.
   useEffect(() => {
     let isMounted = true;
@@ -195,12 +254,34 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
           // Draft recovery should still work if session storage is restricted.
         }
 
+        if (fromPreview && !resumeAfterLogin) {
+          const key = 'wm-preview-' + initialEventType;
+          const recipient = sessionStorage.getItem(key);
+          if (recipient !== null) {
+            previewApplied.current = true;
+            sessionStorage.removeItem(key);
+            if (recipient) {
+              const template = getOccasionTemplate(initialEventType, recipient, 'Krishna');
+              setName(recipient);
+              setIntro(template.intro);
+              setMessage(template.message);
+              setLetter(template.letter);
+            }
+          }
+          if (previewApplied.current) return;
+        }
         const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
         const shouldRestoreDraft = resumeAfterLogin || navigation?.type === 'reload' || navigation?.type === 'back_forward';
         if (!shouldRestoreDraft) return;
 
         const parsed = await loadLocalDraft<any>();
         if (isMounted && parsed && typeof parsed === 'object') {
+          setScratch(parsed.scratch || '');
+          setWishes(parsed.wishes || []);
+          setInvite(parsed.invite || '');
+          setLocked(parsed.locked === true);
+          if (parsed.locked === true) setPreviewScene(-1);
+          setHint(typeof parsed.hint === 'string' ? parsed.hint : '');
           if (parsed.eventType !== undefined) setEventType(parsed.eventType);
           if (parsed.name !== undefined) setName(parsed.name);
           if (parsed.senderName !== undefined) setSenderName(parsed.senderName);
@@ -208,6 +289,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
           if (parsed.intro !== undefined) setIntro(parsed.intro);
           if (parsed.message !== undefined) setMessage(parsed.message);
           if (parsed.letter !== undefined) setLetter(parsed.letter);
+          if (['default', 'heartfelt', 'funny', 'simple'].includes(parsed.letterTone)) setLetterTone(parsed.letterTone);
           if (parsed.theme !== undefined) setTheme(parsed.theme);
           if (parsed.musicUrl !== undefined) setMusicUrl(parsed.musicUrl);
           if (parsed.customMusicInput !== undefined) setCustomMusicInput(parsed.customMusicInput);
@@ -227,7 +309,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
     };
     void restoreDraft();
     return () => { isMounted = false; };
-  }, []);
+  }, [fromPreview, initialEventType]);
 
   useEffect(() => () => customMusicCheckRef.current?.(), []);
 
@@ -240,8 +322,8 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
 
     let isMounted = true;
     void saveLocalDraft({
-      eventType, name, senderName, birthdayDate, intro, message, letter, theme,
-      musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep
+      eventType, name, senderName, birthdayDate, intro, message, letter, letterTone, theme,
+      musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep, locked, hint, scratch, wishes, invite
     }).then(() => {
       if (isMounted) setDraftSaveWarning(false);
     }).catch((err) => {
@@ -249,7 +331,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
       if (isMounted) setDraftSaveWarning(true);
     });
     return () => { isMounted = false; };
-  }, [draftReady, eventType, name, senderName, birthdayDate, intro, message, letter, theme, musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep]);
+  }, [draftReady, eventType, name, senderName, birthdayDate, intro, message, letter, letterTone, theme, musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep, locked, hint, scratch, wishes, invite]);
 
   useEffect(() => {
     const fetchProfileAndSetUser = async (currentUser: any) => {
@@ -404,17 +486,21 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
   const getCurrentData = (): BirthdayData => ({
     id: `birthday-${Date.now()}`,
     slug: generatedSlug || 'preview-slug',
-    eventType, name, senderName, birthdayDate, intro, message, letter, theme, music: musicUrl, photos, memories
+    eventType, name, senderName, birthdayDate, intro, message, letter, theme, music: musicUrl, photos, memories, scratch, wishes
   });
 
+  const afterLetter = eventType === 'askout' || scratch.trim() ? 8 : 7;
+  const afterNotes = scratch?.trim() ? 11 : afterLetter;
+  const extras = wishes?.length ? 12 : afterNotes;
+  const flow = momentFlow(eventType, photos, memories);
   const activeThemeConfig = THEME_CONFIGS[theme] || THEME_CONFIGS['water'];
 
   // 🚀 GENERATE LOGIC (Checks Login + Verifies Supabase Save!)
   const handleGenerate = async () => {
     if (!user) {
       const draftData = {
-        eventType, name, senderName, birthdayDate, intro, message, letter, theme,
-        musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep
+        eventType, name, senderName, birthdayDate, intro, message, letter, letterTone, theme,
+        musicUrl, customMusicInput, uploadedSongName, photos, memories, activeStep, locked, hint, scratch, wishes, invite
       };
       try {
         await saveLocalDraft(draftData);
@@ -426,28 +512,20 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
       return;
     }
 
-    const formattedName = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const slug = `${formattedName}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const finalData: BirthdayData = { ...getCurrentData(), id: `birthday-${Date.now()}`, slug };
-    
-    // Pehle local/helper storage call karein
-    try {
-      await saveBirthday(finalData);
-    } catch (e) {
-      console.warn("saveBirthday helper warning:", e);
+    if (!name.trim() || !senderName.trim()) {setActiveStep(2);return;}
+    if (readingPhotos) return;
+    if (locked && lockError(password, hint)) {
+      alert(lockError(password, hint));
+      return;
     }
-
-    // Double-check & ensure row exists in Supabase 'surprises' table so link NEVER shows Not Found!
-    const { data: existingRow } = await supabase
-      .from('surprises')
-      .select('slug')
-      .eq('slug', slug)
-      .maybeSingle();
-
-    if (!existingRow) {
-      const { error: insertError } = await supabase
-        .from('surprises')
-        .insert([{
+    if (generatingRef.current) return;
+    generatingRef.current = true;
+    setIsGenerating(true);
+    try {
+      // A new opaque slug avoids collisions and keeps recipient names out of URLs.
+      const slug = crypto.randomUUID();
+      const finalData: BirthdayData = { ...getCurrentData(), slug };
+      const row = locked ? await sealGift(finalData, password, hint) : {
           slug: finalData.slug,
           event_type: finalData.eventType,
           name: finalData.name,
@@ -459,49 +537,44 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
           theme: finalData.theme,
           music: finalData.music,
           photos: finalData.photos,
-          memories: finalData.memories
-        }]);
+          memories: finalData.memories,
+          ...(scratch.trim() || wishes.length ? {extras:{scratch:scratch.trim(),wishes}} : {})
+      };
+      const { error: insertError } = await supabase.from('surprises').insert([row]);
 
       if (insertError) {
-        console.error("Supabase Save Error:", insertError);
-        if (finalData.eventType === 'askout') {
-          alert(`Could not save this invitation: ${insertError.message}`);
-          return;
-        }
-        // Fallback: Agar 'diwali' event_type database constraint ki wajah se ruk raha hai, toh 'birthday' ke naam se save kar do!
-        const { error: retryError } = await supabase
-          .from('surprises')
-          .insert([{
-            slug: finalData.slug,
-            event_type: 'birthday',
-            name: finalData.name,
-            sender_name: finalData.senderName,
-            birthday_date: finalData.birthdayDate,
-            intro: finalData.intro,
-            message: finalData.message,
-            letter: finalData.letter,
-            theme: finalData.theme,
-            music: finalData.music,
-            photos: finalData.photos,
-            memories: finalData.memories
-          }]);
-
-        if (retryError) {
-          alert(`Database Save Error: ${retryError.message}\n\nApne Supabase 'surprises' table ki RLS INSERT policy check kar!`);
-          return;
-        }
+        console.error('Surprise save failed:', insertError);
+        alert('Your surprise could not be published. Your draft is still here; please try again.');
+        return;
       }
+
+      // A counter error should never disguise a successful gift publication.
+      try {
+        const { error: countError } = await supabase
+          .from('user_profiles')
+          .update({ surprises_created: (userProfile?.surprises_created || 0) + 1 })
+          .eq('id', user.id);
+        if (!countError) {
+          setUserProfile((prev: any) => ({ ...prev, surprises_created: (prev?.surprises_created || 0) + 1 }));
+        }
+      } catch (error) {
+        console.warn('Surprise counter update failed:', error);
+      }
+      setPublishedLocked(locked);
+      setPassword('');
+      setHint('');
+      setLocked(false);
+      setPreviewScene(0);
+      setGeneratedSlug(slug);
+      setActiveStep(7);
+    } catch (error) {
+      console.error('Surprise generation failed:', error);
+      alert('Something went wrong while publishing. Your draft is still here; please try again.');
+    } finally {
+      generatingRef.current = false;
+      setIsGenerating(false);
     }
 
-    await supabase
-      .from('user_profiles')
-      .update({ surprises_created: (userProfile?.surprises_created || 0) + 1 })
-      .eq('id', user.id);
-      
-    setUserProfile((prev: any) => ({ ...prev, surprises_created: (prev?.surprises_created || 0) + 1 }));
-    await clearLocalDraft();
-    setGeneratedSlug(slug);
-    setActiveStep(7); 
   };
 
   // RAZORPAY PAYMENT LOGIC
@@ -686,7 +759,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               <Sparkles size={32} />
             </div>
             <h3 className="text-2xl font-black text-zinc-900 dark:text-white">
-              Your Surprise for {name} is Ready! 🎁
+              {activeStep===3?'Sign in to invite friends':'Sign in to publish your gift'}
             </h3>
             <p className="text-xs md:text-sm text-zinc-500 dark:text-zinc-400">
               {draftSaveWarning
@@ -750,7 +823,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             </div>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5, 6].map((s) => (
-                <button key={s} onClick={() => s < activeStep ? setActiveStep(s) : null} className={`h-2.5 flex-grow rounded-full transition-all duration-500 ${s <= activeStep ? 'bg-gradient-to-r from-pink-500 to-rose-500 shadow-md shadow-pink-500/20' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
+                <button key={s} aria-label={`Step ${s}`} aria-current={s === activeStep ? "step" : undefined} disabled={s >= activeStep} onClick={() => s < activeStep ? setActiveStep(s) : null} className={`h-2.5 flex-grow rounded-full transition-all duration-500 ${s <= activeStep ? 'bg-gradient-to-r from-pink-500 to-rose-500 shadow-md shadow-pink-500/20' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
               ))}
             </div>
           </div>
@@ -777,7 +850,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
                     { id: 'newyear', icon: '🎆', label: 'New Year', color: 'bg-amber-500' },
                     { id: 'askout', icon: '💌', label: 'Ask Someone Out', color: 'bg-rose-500' },
                   ].map((event) => (
-                    <button key={event.id} onClick={() => handleOccasionChange(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
+                    <button key={event.id} aria-pressed={eventType === event.id} onClick={() => handleOccasionChange(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
                       {event.badge && (
                         <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow">
                           {event.badge}
@@ -799,14 +872,15 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
                     <label className="block text-xs font-bold text-zinc-500 mb-2">Recipient&apos;s Name *</label>
-                    <input type="text" value={name} onChange={(e) => handleRecipientNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                    <input aria-label="Recipient name" type="text" value={name} onChange={(e) => handleRecipientNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-zinc-500 mb-2">Your Name (Sender) *</label>
-                    <input type="text" value={senderName} onChange={(e) => handleSenderNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                    <input aria-label="Sender name" type="text" value={senderName} onChange={(e) => handleSenderNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
                 </div>
                 <div>
+                  {(!name.trim() || !senderName.trim()) && <p role="alert" className="mb-2 text-rose-500">Enter both names to continue.</p>}
                   <label htmlFor="unlock-date" className="block text-xs font-bold text-zinc-500 mb-2">Open on (recipient&apos;s local date)</label>
                   <input id="unlock-date" type="date" min={getLocalDateValue()} value={birthdayDate} onChange={(e) => setBirthdayDate(e.target.value)} className="w-full sm:max-w-xs px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   <p className="mt-2 text-xs leading-relaxed text-zinc-500">The surprise opens at midnight in the recipient&apos;s time zone on this date. Choose today for immediate access.</p>
@@ -826,7 +900,35 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             {activeStep === 3 && (
               <motion.div key="step3" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><BookOpen className="text-pink-500" /><span>Personal Letter</span></h3>
-                <textarea value={letter} onChange={(e) => setLetter(e.target.value)} rows={12} className="w-full px-5 py-4 bg-zinc-50 dark:bg-zinc-800 border-none rounded-3xl text-sm focus:ring-2 focus:ring-pink-500 leading-relaxed font-mono resize-none" />
+                {eventType === 'birthday' && (
+                  <div className="rounded-2xl bg-pink-50/80 p-3 dark:bg-zinc-900/70">
+                    <p className="mb-2 text-xs font-bold text-pink-700 dark:text-pink-400">Need inspiration? Pick a letter style</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([
+                        ['heartfelt', '💗 Heartfelt'],
+                        ['funny', '🎉 Funny'],
+                        ['simple', '✨ Simple']
+                      ] as const).map(([tone, label]) => (
+                        <button key={tone} type="button" aria-pressed={letterTone === tone} onClick={() => chooseLetterTone(tone)}
+                          className={`min-h-10 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${letterTone === tone ? 'bg-pink-500 text-white' : 'bg-white text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-zinc-500">Your personal edits stay as written when you change names.</p>
+                  <button type="button" onClick={resetSuggestedLetter} className="text-xs font-semibold text-pink-600 hover:underline dark:text-pink-400">Use fresh suggested letter</button>
+                </div>
+                <textarea aria-label="Personal letter" value={letter} onChange={(e) => setLetter(e.target.value)} rows={12} className="w-full px-5 py-4 bg-zinc-50 dark:bg-zinc-800 border-none rounded-3xl text-sm focus:ring-2 focus:ring-pink-500 leading-relaxed font-mono resize-none" />
+                <label className="block font-bold">Scratch card · Optional
+                  <textarea rows={2} maxLength={120} value={scratch} onChange={e=>setScratch(e.target.value)}
+                    placeholder="Your secret treat, e.g. Dinner on me this Friday!"
+                    className="block w-full p-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 font-normal"/>
+                </label>
+                <GroupInvite token={invite} setToken={setInvite} selected={wishes} choose={setWishes}
+                  login={user ? undefined : handleGenerate}/>
               </motion.div>
             )}
 
@@ -834,7 +936,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             {activeStep === 4 && (
               <motion.div key="step4" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><ImageIcon className="text-pink-500" /><span>Photo Gallery</span></h3>
-                <PhotoUploader photos={photos} onChange={setPhotos} />
+                <PhotoUploader onBusy={setReadingPhotos} photos={photos} onChange={setPhotos} />
               </motion.div>
             )}
 
@@ -851,6 +953,10 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               <motion.div key="step6" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><Palette className="text-pink-500" /><span>Theme & Music</span></h3>
                 
+                <LockSettings enabled={locked} password={password} hint={hint}
+                  toggle={on => { setLocked(on); setPreviewScene(on ? -1 : 0); }}
+                  setPassword={v => { setPassword(v); setPreviewScene(-1); }}
+                  setHint={v => { setHint(v); setPreviewScene(-1); }} />
                 <ThemeSelector selected={theme} onChange={setTheme} />
                 
                 <div className="bg-zinc-50 dark:bg-zinc-800/50 p-5 rounded-3xl space-y-5 border border-zinc-100 dark:border-zinc-800">
@@ -951,9 +1057,9 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
             {/* STEP 7: QR DASHBOARD */}
             {activeStep === 7 && generatedSlug && (
               <motion.div key="step7" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4 flex-grow">
-                <QRGenerator slug={generatedSlug} />
+                <QRGenerator slug={generatedSlug} locked={publishedLocked} />
                 <div className="text-center pt-6">
-                  <button onClick={() => { setGeneratedSlug(null); setActiveStep(1); }} className="text-sm font-bold text-pink-500 hover:text-pink-600 underline">✏️ Create another surprise</button>
+                  <button onClick={() => { setGeneratedSlug(null); setScratch(''); setWishes([]); setInvite(''); setActiveStep(1); }} className="text-sm font-bold text-pink-500 hover:text-pink-600 underline">✏️ Create another surprise</button>
                 </div>
               </motion.div>
             )}
@@ -966,13 +1072,13 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
                 <ArrowLeft size={16} /><span>Back</span>
               </button>
               {activeStep < 6 ? (
-                <button onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30 active:scale-95 transition-all">
+                <button disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30 active:scale-95 transition-all">
                   <span>Continue</span><ArrowRight size={16} />
                 </button>
               ) : (
-                <button onClick={handleGenerate} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-all animate-pulse">
+                <button onClick={handleGenerate} disabled={isGenerating} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-all animate-pulse">
                   <CheckCircle size={16} />
-                  <span>{user ? 'Generate Surprise! 🚀' : 'Save & Generate Link! ✨'}</span>
+                  <span>{isGenerating ? 'Publishing…' : user ? 'Generate Surprise! 🚀' : 'Save & Generate Link! ✨'}</span>
                 </button>
               )}
             </div>
@@ -995,7 +1101,7 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               <span className="flex-1 text-center text-xs font-bold text-zinc-500">Step {activeStep} of 6</span>
               {activeStep < 6 ? (
                 <button
-                  onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))}
+                  disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 text-sm font-black text-white shadow-lg shadow-pink-900/20"
                 >
                   <span>Continue</span><ArrowRight size={16} />
@@ -1003,9 +1109,10 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               ) : (
                 <button
                   onClick={handleGenerate}
+                  disabled={isGenerating}
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-sm font-black text-white shadow-lg shadow-emerald-900/20"
                 >
-                  <CheckCircle size={16} /><span>{user ? 'Generate' : 'Save & Share'}</span>
+                  <CheckCircle size={16} /><span>{isGenerating ? 'Publishing…' : user ? 'Generate' : 'Save & Share'}</span>
                 </button>
               )}
             </div>
@@ -1022,10 +1129,15 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               <Smartphone size={16} className="text-pink-500" /><span>Preview</span>
             </div>
             <select value={previewScene} onChange={(e) => setPreviewScene(parseInt(e.target.value))} className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg text-xs font-bold border-none focus:ring-2 focus:ring-pink-500 outline-none cursor-pointer">
+              {locked && <option value={-1}>Secret password</option>}
               <option value={0}>0: Gatekeeper</option>
               <option value={1}>1: Intro Gift</option><option value={2}>2: Name Reveal</option>
-              <option value={3}>3: Greeting</option><option value={4}>4: Gallery</option>
+              <option value={3}>3: Greeting</option> {eventType === 'birthday' && <option value={9}>Cut the cake</option>}
+              {photos.length > 0 && <option value={4}>4: Photo prints</option>}
+              {flow.puzzle === 10 && <option value={10}>Photo puzzle</option>}
               <option value={5}>5: Timeline</option><option value={6}>6: Letter</option>
+               {wishes.length>0 && <option value={12}>Group wishes</option>}
+              {scratch.trim() && <option value={11}>Scratch card</option>}
               <option value={7}>7: Gift</option><option value={8}>8: Final</option>
             </select>
           </div>
@@ -1044,17 +1156,28 @@ export const BirthdayForm: React.FC<{ initialEventType: EventType; initialStep?:
               
               <div className="flex-grow h-full flex flex-col justify-center transform lg:scale-[0.95] origin-top relative z-10">
                 
+                {previewScene === -1 && locked ? <GiftLock theme={theme} hint={hint} verify={async value => {
+                  if (!password || password.normalize() !== value.normalize()) throw new Error('Try again');
+                  return () => setPreviewScene(0);
+                }}/> : <>
+                <Depth theme={theme}/>
                 <MusicPlayer url={musicUrl} isPlaying={previewScene > 0} />
                 
                 {previewScene === 0 && <PreIntro themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(1)} />}
                 {previewScene === 1 && <BirthdayIntro name={name} eventType={eventType} onOpen={() => setPreviewScene(2)} />}
                 {previewScene === 2 && <NameReveal name={name} eventType={eventType} onNext={() => setPreviewScene(3)} />}
-                {previewScene === 3 && <BirthdayMessage message={message} name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(eventType === 'askout' ? 6 : 4)} />}
-                {previewScene === 4 && <PhotoGallery photos={photos} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(5)} />}
-                {previewScene === 5 && <MemoryTimeline memories={memories} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(6)} />}
-                {previewScene === 6 && <LetterSection letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(eventType === 'askout' ? 8 : 7)} />}
-                {previewScene === 7 && <GiftBox themeConfig={activeThemeConfig} name={name} onNext={() => setPreviewScene(8)} />}
+                {previewScene === 3 && <BirthdayMessage message={message} name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(flow.greeting)} />}
+                {previewScene === 9 && <Cake onNext={() => setPreviewScene(flow.gallery)} />}
+        {previewScene === 4 && <Prints photos={photos} onNext={() => setPreviewScene(flow.timeline)} />}
+        {previewScene === 10 && !photos?.[0] && <button onClick={() => setPreviewScene(6)}>Continue to letter</button>}
+        {previewScene === 10 && photos?.[0] && <Puzzle photo={photos[0]} onNext={() => setPreviewScene(6)} />}
+        {previewScene === 5 && <MemoryTimeline memories={memories} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(flow.puzzle)} />}
+                {previewScene === 6 && <LetterSection letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(extras)} />}
+        {previewScene === 12 && <WishWall notes={wishes || []} onNext={() => setPreviewScene(afterNotes)} />}
+        {previewScene === 11 && <Scratch text={scratch || ''} onNext={() => setPreviewScene(afterLetter)} />}
+                {previewScene === 7 && <GiftBox themeConfig={activeThemeConfig} name={name} eventType={eventType} onNext={() => setPreviewScene(8)} />}
                 {previewScene === 8 && <FinalSurprise name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onReplay={() => setPreviewScene(1)} slug="demo-preview" />}
+                </>}
               </div>
             </div>
           </div>

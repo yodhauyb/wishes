@@ -1,9 +1,10 @@
 // @ts-nocheck
 'use client';
 
+import { GiftCube } from './GiftLock';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Trophy, ArrowRight } from 'lucide-react';
+import { Trophy, ArrowRight } from 'lucide-react';
 import { triggerConfetti } from './Confetti';
 import { ThemeConfig, EventType } from '../../types/birthday';
 
@@ -24,7 +25,7 @@ export const GiftBox: React.FC<GiftBoxProps> = ({
   const [isShaking, setIsShaking] = useState(false);
 
   const handleOpen = () => {
-    if (isOpened) return;
+    if (isOpened || isShaking) return;
     setIsShaking(true);
     
     setTimeout(() => {
@@ -32,7 +33,7 @@ export const GiftBox: React.FC<GiftBoxProps> = ({
       setIsOpened(true);
       triggerConfetti('burst');
       setTimeout(() => triggerConfetti('side'), 400);
-    }, 600);
+    }, 900);
   };
 
   // 🎯 Event ke hisaab se Gift aur Vouchers badalna!
@@ -105,7 +106,7 @@ export const GiftBox: React.FC<GiftBoxProps> = ({
   const gift = getGiftConfig();
 
   return (
-    <div className="min-h-[85vh] flex flex-col items-center justify-center p-4">
+    <div className="h-full overflow-y-auto flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-md flex flex-col items-center text-center">
         
         <div className="mb-6">
@@ -117,46 +118,12 @@ export const GiftBox: React.FC<GiftBoxProps> = ({
         <div className="relative w-full min-h-[320px] flex items-center justify-center">
           <AnimatePresence mode="wait">
             {!isOpened ? (
-              <motion.div
-                key="unopened"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={isShaking ? {
-                  opacity: 1,
-                  scale: 1,
-                  rotate: [0, -10, 10, -10, 10, 0],
-                  x: [0, -5, 5, -5, 5, 0]
-                } : {
-                  opacity: 1,
-                  scale: 1,
-                  y: [0, -10, 0]
-                }}
-                exit={{ opacity: 0, scale: 1.2 }}
-                transition={isShaking ? {
-                  duration: 0.5,
-                  ease: 'easeInOut'
-                } : {
-                  y: { repeat: Infinity, duration: 2, ease: 'easeInOut' }
-                }}
-                onClick={handleOpen}
-                className="cursor-pointer flex flex-col items-center justify-center group"
-              >
-                <div className="absolute inset-0 bg-amber-500/20 rounded-full blur-3xl filter opacity-40 group-hover:opacity-60 transition-opacity" />
-
-                <div className="relative w-48 h-48 flex items-center justify-center">
-                  <span className="text-9xl filter drop-shadow-[0_10px_20px_rgba(245,158,11,0.4)] select-none">
-                    {gift.boxEmoji}
-                  </span>
-                  
-                  <div className="absolute -top-2 -right-2 bg-yellow-400 text-zinc-950 p-2 rounded-full shadow-lg font-bold text-xs flex items-center gap-1">
-                    <Sparkles size={12} className="animate-spin" />
-                    <span>TAP ME!</span>
-                  </div>
-                </div>
-
-                <p className="text-sm font-bold text-amber-300 mt-4 tracking-wide uppercase group-hover:text-yellow-300 transition-colors">
-                  Tap to Reveal the surprise
-                </p>
-              </motion.div>
+              <motion.button type="button" key="unopened" disabled={isShaking}
+                className="flex flex-col items-center cursor-pointer" onClick={handleOpen}
+                exit={{opacity:0,scale:1.08}}>
+                <div className="scale-150 my-8"><GiftCube theme={themeConfig.id} opening={isShaking}/></div>
+                <span className="text-amber-200 font-semibold">Open your gift →</span>
+              </motion.button>
             ) : (
               <motion.div
                 key="opened"

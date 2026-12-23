@@ -1,5 +1,6 @@
 'use client';
 
+import { GiftCube } from './GiftLock';
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { EventType, ThemeConfig } from '../../types/birthday';
@@ -33,7 +34,7 @@ export const PreIntro: React.FC<PreIntroProps> = ({ onNext, themeConfig, eventTy
         className="mb-8 z-10"
       >
         <div className={`w-32 h-32 rounded-full ${themeConfig.cardClass} flex items-center justify-center shadow-2xl border-4 border-white/20 backdrop-blur-md`}>
-          <span className="text-7xl drop-shadow-xl">{invitation ? '💌' : '🎁'}</span>
+          {invitation ? <span className="text-7xl drop-shadow-xl">💌</span> : <GiftCube theme={themeConfig.id}/>}
         </div>
       </motion.div>
 

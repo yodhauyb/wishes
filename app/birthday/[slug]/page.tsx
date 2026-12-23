@@ -1,6 +1,8 @@
 // @ts-nocheck
 'use client';
 
+import { GiftLock } from '../../components/birthday/GiftLock';
+import { LOCK_MARKER, openGift } from '../../lib/giftLock';
 import * as React from 'react';
 import { createClient } from '@/app/utils/supabase/client';
 import { BirthdayExperience } from '../../components/birthday/Birthdayexperience';
@@ -12,6 +14,10 @@ interface PageProps {
 
 export default function BirthdaySlugPage({ params }: PageProps) {
   const { slug } = React.use(params);
+  return <Recipient key={slug} slug={slug} />;
+}
+
+function Recipient({slug}: {slug:string}) {
   const [data, setData] = React.useState<any>(null);
   const [loading, setLoading] = React.useState(true);
 
@@ -31,6 +37,8 @@ export default function BirthdaySlugPage({ params }: PageProps) {
       if (surpriseData) {
         const formattedData = {
           ...surpriseData,
+          scratch: surpriseData.extras?.scratch || '',
+          wishes: surpriseData.extras?.wishes || [],
           eventType: surpriseData.event_type || 'birthday',
           senderName: surpriseData.sender_name || 'Someone Special',
           birthdayDate: surpriseData.birthday_date,
@@ -92,5 +100,13 @@ export default function BirthdaySlugPage({ params }: PageProps) {
     return <NotFoundSurprise />;
   }
 
+  if (data.intro === LOCK_MARKER && data.name === 'Private' && data.sender_name === 'Private') {
+    return <main className="h-dvh bg-zinc-950">
+      <GiftLock theme={data.theme} hint={data.letter || ''} verify={async password => {
+        const gift = await openGift(data, password);
+        return () => setData(gift);
+      }}/>
+    </main>;
+  }
   return <BirthdayExperience data={data} />;
 }

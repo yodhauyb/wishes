@@ -6,14 +6,14 @@ import type { EventType } from '../types/birthday';
 // ✅ Logo sahi jagah import kiya
 import { Logo } from '../components/ui/logo';
 
-const VALID_OCCASIONS: EventType[] = ['birthday', 'anniversary', 'rakshabandhan', 'valentines', 'christmas', 'newyear', 'askout'];
+const VALID_OCCASIONS: EventType[] = ['birthday', 'anniversary', 'rakshabandhan', 'valentines', 'christmas', 'newyear', 'askout', 'diwali'];
 
 export default async function CreateSurprisePage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const { occasion } = await searchParams;
+  const { occasion, from } = await searchParams;
   const requestedOccasion = Array.isArray(occasion) ? occasion[0] : occasion;
   const hasRequestedOccasion = VALID_OCCASIONS.includes(requestedOccasion as EventType);
   const initialEventType = hasRequestedOccasion
@@ -71,7 +71,8 @@ export default async function CreateSurprisePage({
           <BirthdayForm
             key={initialEventType}
             initialEventType={initialEventType}
-            initialStep={1}
+            initialStep={hasRequestedOccasion ? 2 : 1}
+            fromPreview={from === 'preview' && hasRequestedOccasion}
             isDecember={isDecemberInIndia}
           />
         </main>

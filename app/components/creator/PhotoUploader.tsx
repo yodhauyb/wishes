@@ -6,7 +6,8 @@ import { Photo } from '../../types/birthday';
 
 interface PhotoUploaderProps {
   photos: Photo[];
-  onChange: (photos: Photo[]) => void;
+  onChange: React.Dispatch<React.SetStateAction<Photo[]>>;
+  onBusy: (value:boolean)=>void;
 }
 
 const PRESET_PHOTOS = [
@@ -18,35 +19,46 @@ const PRESET_PHOTOS = [
   'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop'
 ];
 
-export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange }) => {
+export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, onBusy }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [captionInput, setCaptionInput] = useState('');
   const [selectedPreset, setSelectedPreset] = useState('');
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
-
-    Array.from(files).forEach((file) => {
-      if (photos.length >= 15) return;
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const newPhoto: Photo = {
-          id: `photo-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          url: reader.result as string,
-          caption: captionInput || 'Special memory! ✨'
-        };
-        onChange([...photos, newPhoto]);
-        setCaptionInput('');
-      };
-      reader.readAsDataURL(file);
-    });
+  const [reading,setReading]=useState(false);
+  const [notice,setNotice]=useState('');
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length || reading) return;
+    const batch = files.filter(file => file.type.startsWith('image/')).slice(0, 15 - photos.length);
+    setReading(true);
+    onBusy(true);
+    setNotice('Preparing photos…');
+    try {
+      const results = await Promise.allSettled(batch.map(file => new Promise<Photo>((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onerror = reader.onabort = () => reject(new Error('Photo unavailable'));
+        reader.onload = () => resolve({
+          id: 'photo-' + crypto.randomUUID(),
+          url: String(reader.result),
+          caption: captionInput.trim() || 'Special memory! ✨'
+        });
+        reader.readAsDataURL(file);
+      })));
+      const added = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      onChange(current => [...current,...added].slice(0,15));
+      if (added.length) setCaptionInput('');
+      setNotice(added.length === files.length ? '' : 'Some images could not be added. Check the file type and 15-photo limit.');
+    } finally {
+      setReading(false);
+      onBusy(false);
+    }
   };
 
   const addPresetPhoto = (url: string) => {
-    if (photos.length >= 15) return;
+    if (reading || photos.length >= 15) return;
     const newPhoto: Photo = {
-      id: `photo-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      id: 'photo-' + crypto.randomUUID(),
       url: url,
       caption: captionInput || 'Happy moments! 🎉'
     };
@@ -99,12 +111,12 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange }
           Step 2: Add Photos (Max 15)
         </label>
         
-        {/* Upload Buttons */}
+        {notice && <p role="status">{notice}</p>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            disabled={photos.length >= 15}
+            disabled={reading || photos.length >= 15}
             className="flex items-center justify-center gap-2 border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-pink-500 hover:text-pink-600 transition-colors py-4 px-4 rounded-2xl text-sm font-semibold text-zinc-500 dark:text-zinc-400 cursor-pointer disabled:opacity-40"
           >
             <Camera size={18} />
@@ -134,7 +146,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange }
                 key={idx}
                 type="button"
                 onClick={() => addPresetPhoto(url)}
-                disabled={photos.length >= 15}
+                disabled={reading || photos.length >= 15}
                 className="relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 border-2 border-transparent hover:border-pink-500 active:scale-95 transition-all cursor-pointer disabled:opacity-30"
               >
                 <img src={url} alt={`Preset ${idx}`} className="w-full h-full object-cover" />

@@ -1,0 +1,46 @@
+.hero{max-width:1230px;margin:auto;padding:48px 32px 88px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;background:radial-gradient(ellipse at 75% 52%,#60143755,transparent 68%)}
+.copy{max-width:510px}
+.kicker,.badge{display:flex;align-items:center;gap:9px;font:bold 11px/1.4 Arial;letter-spacing:2px;text-transform:uppercase;color:#ff9ac9}
+.copy h1{margin:24px 0;font:normal clamp(60px,6.9vw,94px)/.98 Georgia,serif;letter-spacing:-.065em;color:#fff8ed}
+.copy em{color:#ff99bc}
+.copy p{font-size:18px;line-height:1.6;color:#ccc6d0;max-width:455px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:28px 0 14px}
+.fields label{min-width:0;font:bold 13px Arial;color:#ddd6de}
+.fields input,.fields select{display:block;margin-top:9px;background:#211c25;border:1px solid #49404c;border-radius:14px;width:100%;height:52px;padding:0 13px;font:16px Arial;color:white;color-scheme:dark}
+.create,.action{display:flex;align-items:center;justify-content:center;gap:12px;border-radius:15px;background:#ff98b9;color:#310d21;font:bold 16px Arial;height:55px;text-decoration:none;transition:background .2s}
+.create:hover{background:#ffc0d9}
+.copy small{display:block;margin-top:15px;color:#bcb3c1;text-align:center;font:13px/1.5 Arial}
+.stage{position:relative;isolation:isolate;background-size:cover;background-position:center;border-radius:38px;box-shadow:inset 0 0 0 1px #ffffff35;overflow:hidden;height:590px}
+.badge{position:absolute;top:24px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#190e20b0;padding:8px 16px;border-radius:28px;color:white;font-size:10px}
+.gift{position:absolute;inset:0;width:100%;cursor:pointer;background:none;border:0;color:white}
+.gift:focus-visible{outline:3px solid white;outline-offset:-6px;border-radius:inherit}
+.envelope{position:absolute;width:min(78%,370px);height:218px;left:50%;bottom:24%;transform:translateX(-50%) rotate(-5deg);background:#cf5977;border-radius:12px;box-shadow:0 25px 55px #26021c88;transition:transform .5s}
+.envelope:before{content:'';position:absolute;inset:-57% 0 90%;background:#bf526e;clip-path:polygon(0 88%,50% 0,100% 88%,100% 100%,0 100%)}
+.paper{position:absolute;left:5%;width:90%;bottom:35%;padding:23px 18px 54px;min-height:90%;background:linear-gradient(155deg,#fffcf1,#ffe8d3);color:#581d36;border-radius:9px;box-shadow:0 4px 16px #56243a33;transition:bottom .5s;overflow-wrap:anywhere;font:17px/1.4 Georgia,serif}
+.paper strong{display:block;font:italic bold 27px/1.1 Georgia,serif;margin:6px auto 10px}
+.paper>span:first-child{font-size:30px}
+.fold,.fold:after{position:absolute;inset:0;border-radius:10px;background:linear-gradient(120deg,#ffb8b5,#f68498);clip-path:polygon(0 0,50% 54%,100% 0,100% 100%,0 100%)}
+.fold:after{content:'';background:linear-gradient(#ffb0ae,#ffcbba);clip-path:polygon(0 100%,50% 40%,100% 100%)}
+.seal{position:absolute;top:49%;left:50%;transform:translate(-50%,-50%);border-radius:50%;padding:15px;background:#ac244f;color:#ffd1bc;box-shadow:0 5px 8px #6d122d55,inset 0 0 0 4px #d54862,inset 0 0 0 6px #921938}
+.action{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);height:44px;padding:0 22px;white-space:nowrap;background:#fff6eb;border-radius:30px;font-size:14px}
+.gift[aria-expanded=true] .envelope{transform:translateX(-50%) translateY(42px) scale(.94)}
+.gift[aria-expanded=true] .paper{bottom:69%;z-index:2;padding:22px 18px;max-height:340px;overflow:auto}
+.gift[aria-expanded=true] .seal{transform:translate(-50%,-50%) rotate(15deg)}
+@media(max-width:850px){
+.hero{grid-template-columns:1fr;gap:26px;max-width:580px;padding:26px 20px 48px}
+.copy{text-align:center;margin:auto}
+.kicker{justify-content:center}
+.copy h1{margin:15px 0;font-size:clamp(46px,12vw,67px)}
+.copy p{font-size:16px;margin:auto}
+.fields{text-align:left;margin-top:19px}
+.fields input,.fields select{padding:0 8px;height:46px}
+.copy small{font-size:12px}
+.stage{height:475px;border-radius:26px}
+.envelope{height:160px;bottom:25%;width:85%}
+.paper{font-size:15px;padding:14px 10px 40px}
+.paper strong{font-size:22px}
+.gift[aria-expanded=true] .paper{max-height:272px;padding:16px 12px}
+.seal{padding:10px}
+.badge{top:15px}
+}
+@media(prefers-reduced-motion:reduce){.envelope,.paper,.create{transition:none}}
