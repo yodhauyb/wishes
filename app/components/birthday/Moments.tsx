@@ -51,7 +51,7 @@ export function Prints({photos,onNext}:{photos:Photo[]}&Next){
     <small>ONE CLICK AT A TIME</small>
     <h2>{printed===total?'Our little gallery':'Let’s make memories'}</h2>
     <button className={s.instant} onClick={shoot} disabled={printed>=total}
-      aria-label={'Print photo '+(printed+1)+' of '+total}>
+      aria-label={printed===total?'All photos printed':'Print photo '+(printed+1)+' of '+total}>
       <i className={s.flash}/><i className={s.finder}/><i className={s.shutter}/>
       <i className={s.lens}/><i className={s.stripe}/><b>WishMaker</b>
       <i className={s.slot}/>

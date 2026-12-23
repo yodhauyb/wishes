@@ -97,18 +97,18 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
     <div className="space-y-6">
       <div className="bg-zinc-50 dark:bg-zinc-800/50 p-4 rounded-2xl border border-zinc-100 dark:border-zinc-800">
         <label className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
-          Step 1: Write an Image Caption (Optional)
+          Caption (optional)
         </label>
         <input
           type="text"
           value={captionInput}
           onChange={(e) => setCaptionInput(e.target.value)}
-          placeholder="e.g. A gorgeous smile that brightens our days..."
+          placeholder="Our first trip together"
           className="w-full px-4 py-2.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pink-500 mb-4 text-zinc-900 dark:text-white"
         />
 
         <label className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
-          Step 2: Add Photos (Max 15)
+          Add up to 15 photos
         </label>
         
         {notice && <p role="status">{notice}</p>}
@@ -120,7 +120,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
             className="flex items-center justify-center gap-2 border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-pink-500 hover:text-pink-600 transition-colors py-4 px-4 rounded-2xl text-sm font-semibold text-zinc-500 dark:text-zinc-400 cursor-pointer disabled:opacity-40"
           >
             <Camera size={18} />
-            <span>Upload Device Image</span>
+            <span>Choose photos</span>
           </button>
           <input
             type="file"
@@ -133,13 +133,13 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
 
           <div className="text-xs text-zinc-400 flex flex-col justify-center">
             <span className="font-bold text-zinc-500 dark:text-zinc-300">💡 Tip:</span>
-            <span>You can select high-resolution presets below for instantaneous beautiful results!</span>
+            <span>Try a sample photo below.</span>
           </div>
         </div>
 
         {/* Preset Photos Selection */}
         <div>
-          <span className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">Beautiful Presets:</span>
+          <span className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">Sample photos</span>
           <div className="flex gap-2.5 overflow-x-auto pb-2 scrollbar-thin">
             {PRESET_PHOTOS.map((url, idx) => (
               <button
@@ -163,10 +163,10 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
       <div>
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
-            Uploaded Photos ({photos.length} / 15)
+            Photos ({photos.length}/15)
           </h4>
           {photos.length > 0 && (
-            <span className="text-xs text-zinc-400">Drag/reorder with controls below</span>
+            <span className="text-xs text-zinc-400">Use arrows to reorder</span>
           )}
         </div>
 

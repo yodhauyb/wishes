@@ -10,7 +10,7 @@ export interface ThemeConfig {
   accent: string;
 }
 
-export const THEME_CONFIGS: Record<ThemeType, ThemeConfig> = {
+const themes: Record<ThemeType, ThemeConfig> = {
   water: {
     id: 'water',
     name: '💧 Crystal Water Lilies',
@@ -102,3 +102,12 @@ export const THEME_CONFIGS: Record<ThemeType, ThemeConfig> = {
     accent: 'bg-blue-600 text-white',
   },
 };
+
+export const THEME_CONFIGS = Object.fromEntries(
+  Object.entries(themes).map(([id,theme])=>[id,{
+    ...theme,
+    textClass: 'text-[#fff8ed]',
+    cardClass: 'bg-[#211421]/75 backdrop-blur-md border-white/20',
+    primaryButtonClass: 'bg-[#ff99bc] text-[#310d21] hover:bg-[#ffc0d9]',
+  }])
+) as Record<ThemeType, ThemeConfig & {textClass:string;cardClass:string;primaryButtonClass:string}>;

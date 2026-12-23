@@ -9,12 +9,13 @@ interface LetterSectionProps {
   themeConfig: ThemeConfig;
   onNext: () => void;
   eventType?: EventType;
+  editing?: boolean;
 }
 
 export const LetterSection: React.FC<LetterSectionProps> = ({ 
-  letter, senderName, themeConfig, onNext, eventType = 'birthday' 
+  letter, senderName, themeConfig, onNext, editing = false, eventType = 'birthday'
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(editing);
 
   const getSealIcon = () => {
     switch (eventType) {
@@ -86,7 +87,7 @@ export const LetterSection: React.FC<LetterSectionProps> = ({
             initial={{ opacity: 0, y: 50, scale: 0.9, rotateX: 20 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
             transition={{ duration: 0.6, type: 'spring' }}
-            className="w-full h-full max-h-[85%] relative perspective-1000 cursor-pointer"
+            className="w-full h-full max-h-[96%] relative perspective-1000 cursor-pointer"
             onClick={onNext}
           >
             {/* Paper Texture Background */}
@@ -117,9 +118,9 @@ export const LetterSection: React.FC<LetterSectionProps> = ({
                   variants={containerVariants}
                   initial="hidden"
                   animate="visible"
-                  className="grow font-serif text-lg leading-[2.2] text-[#2C2825] whitespace-pre-wrap italic drop-shadow-sm"
+                  className="grow break-words text-left font-serif text-lg leading-[1.55] text-[#2C2825] whitespace-pre-wrap italic drop-shadow-sm"
                 >
-                  {tokens.map((token, index) => {
+                  {editing ? letter : tokens.map((token, index) => {
                     // Agar space ya enter (\n) hai, toh usko bina animate kiye waisa hi return kar do
                     if (/\s+/.test(token)) {
                       return token;
@@ -137,14 +138,14 @@ export const LetterSection: React.FC<LetterSectionProps> = ({
                 <motion.div 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: (tokens.length * 0.08) + 0.5, duration: 1 }}
-                  className="mt-10 pt-6 border-t border-[#D5CDBD]/50 text-right"
+                  transition={{ delay: editing ? 0 : (tokens.length * 0.08) + 0.5, duration: 1 }}
+                  className="mt-5 pt-3 border-t border-[#D5CDBD]/50 text-right"
                 >
                   <p className="text-sm text-[#2C2825]/60 mb-1 font-sans not-italic uppercase tracking-widest">Yours truly,</p>
                   <p className="font-serif text-3xl font-black text-[#2C2825]">{senderName}</p>
                 </motion.div>
 
-                <p className="text-[10px] text-[#2C2825]/40 font-bold uppercase text-center mt-12 animate-pulse font-sans not-italic">
+                <p className="text-[10px] text-[#2C2825]/40 font-bold uppercase text-center mt-5 animate-pulse font-sans not-italic">
                   Tap anywhere to continue
                 </p>
               </div>

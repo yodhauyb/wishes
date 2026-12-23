@@ -105,8 +105,8 @@ export const BirthdayExperience: React.FC<BirthdayExperienceProps> = ({ data }) 
       </div>
 
       {/* Main Content Viewer */}
-      <div className="flex-1 min-h-0 relative z-10 flex flex-col justify-center max-w-md mx-auto w-full">
-        {scene === 0 && <PreIntro themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(1)} />}
+      <div className="flex-1 min-h-0 relative z-10 flex flex-col justify-center max-w-md mx-auto w-full" style={scene===0?{overflowY:"auto",justifyContent:"flex-start"}:undefined}>
+        {scene === 0 && <PreIntro name={data.name || ""} senderName={data.senderName || ""} intro={data.intro} eventType={data.eventType} onNext={() => setScene(1)} />}
         {scene === 1 && <BirthdayIntro name={data.name} eventType={data.eventType} onOpen={() => setScene(2)} />}
         {scene === 2 && <NameReveal name={data.name} eventType={data.eventType} onNext={() => setScene(3)} />}
         {scene === 3 && <BirthdayMessage message={data.message} name={data.name} senderName={data.senderName} themeConfig={themeConfig} eventType={data.eventType} onNext={() => setScene(flow.greeting)} />}

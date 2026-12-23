@@ -76,7 +76,7 @@ export const MemoryEditor: React.FC<MemoryEditorProps> = ({ memories, onChange }
       {/* Editor Box */}
       <div className="bg-zinc-50 dark:bg-zinc-800/50 p-5 rounded-2xl border border-zinc-150 dark:border-zinc-800 space-y-4">
         <h4 className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
-          {editId ? 'Edit Timeline Memory' : 'Add New Timeline Memory'}
+          {editId ? 'Edit Timeline Memory' : 'Add a memory'}
         </h4>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -92,7 +92,7 @@ export const MemoryEditor: React.FC<MemoryEditorProps> = ({ memories, onChange }
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-zinc-500 mb-1">Occurred Date</label>
+            <label className="block text-xs font-bold text-zinc-500 mb-1">When was it?</label>
             <input
               type="text"
               value={date}
@@ -104,7 +104,7 @@ export const MemoryEditor: React.FC<MemoryEditorProps> = ({ memories, onChange }
         </div>
 
         <div>
-          <label className="block text-xs font-bold text-zinc-500 mb-1">Description / What made it special?</label>
+          <label className="block text-xs font-bold text-zinc-500 mb-1">What made it special?</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}

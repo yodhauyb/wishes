@@ -25,13 +25,13 @@ export default function ExamplesGallery() {
 
   return <>
     <div className="mt-10 grid gap-5 md:grid-cols-3">
-      {samples.map((sample) => <article key={sample.type} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-        <div className="text-4xl" aria-hidden="true">{sample.icon}</div>
-        <h2 className="mt-4 text-xl font-bold">{sample.title}</h2>
+      {samples.map((sample) => <article key={sample.type} className="rounded-3xl border border-white/10 bg-white/[0.04] overflow-hidden p-5">
+        <div aria-hidden="true" className="-mx-5 -mt-5 h-44 bg-cover bg-center" style={{backgroundImage:'url(/images/'+(sample.type==='birthday'?'fairy-lights':sample.type==='christmas'?'midnight-sky':'tulips-butterfly')+'.jpg)'}}/>
+        <h2 className="mt-5 font-serif text-3xl italic">{sample.title}</h2>
         <p className="mt-2 min-h-12 text-sm leading-relaxed text-white/60">{sample.description}</p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <button onClick={() => { setActive(sample); setPreviewing(true); }} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10">Preview example</button>
-          <Link href={`/create?occasion=${sample.type}`} className="rounded-full bg-pink-500 px-4 py-2 text-sm font-bold">Make your own</Link>
+          <button onClick={() => { setActive(sample); setPreviewing(true); }} className="rounded-full border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10">Preview gift</button>
+          <Link href={`/create?occasion=${sample.type}`} className="rounded-full bg-[#ff99bc] text-[#310d21] px-4 py-2 text-sm font-bold">Make your own</Link>
         </div>
       </article>)}
     </div>

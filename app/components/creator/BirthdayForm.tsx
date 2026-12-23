@@ -2,6 +2,7 @@
 'use client';
 import { GiftLock, LockSettings, Depth } from '../birthday/GiftLock';
 import { sealGift, lockError } from '../../lib/giftLock';
+import studio from '../../create/studio.module.css';
 import Script from 'next/script'; // Razorpay script loader
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -150,7 +151,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   const [letter, setLetter] = useState(initialTemplate.letter);
   const [letterTone, setLetterTone] = useState<LetterTone>('default');
   
-  const [theme, setTheme] = useState<ThemeType>(initialTemplate.theme || 'water');
+  const [theme, setTheme] = useState<ThemeType>(initialTemplate.theme || 'fairy');
   const [musicUrl, setMusicUrl] = useState('');
   const [customMusicInput, setCustomMusicInput] = useState('');
   const [isUploadingMusic, setIsUploadingMusic] = useState(false);
@@ -177,6 +178,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   const generatingRef = useRef(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
+  const [playPreview,setPlayPreview]=useState(false);
   const [previewScene, setPreviewScene] = useState<number>(0);
 
   // 👇 PROMO CODE STATES 👇
@@ -217,7 +219,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
     setPreviewScene(locked ? -1 : 0);
     setLetterTone('default');
     const template = getOccasionTemplate(nextEventType, name, senderName);
-    if (template.theme) setTheme(template.theme);
+    setTheme(template.theme || 'fairy');
   };
 
   const handleRecipientNameChange = (nextName: string) => {
@@ -743,9 +745,21 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
     );
   }
 
+  const titles = [
+    ['Choose the ', 'occasion.'], ['Make it ', 'personal.'], ['Write your ', 'letter.'],
+    ['Pick your ', 'photos.'], ['Tell your ', 'story.'], ['Set the ', 'mood.'], ['Ready to ', 'share.']
+  ];
+  const steps=['Occasion','Details','Letter','Photos','Memories','Finishing touches'];
+  const advance=(step:number)=>{
+    setActiveStep(step);
+    setPlayPreview(false);
+    setTabView('edit');
+    setPreviewScene(step===6 && locked ? -1 : step===3 ? 6 : step===4 && photos.length ? 4 : step===5 && memories.length ? 5 : 0);
+    window.scrollTo({top:0,behavior:'instant'});
+  };
   // 🎨 4. Main Form UI 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start relative pb-32 lg:pb-0">
+    <div className={studio.layout}>
       
       {/* 🔐 LOGIN MODAL (Shows only when guest clicks Generate on Step 6!) */}
       {showLoginModal && !user && (
@@ -779,66 +793,27 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
         </div>
       )}
 
-      {/* 📱 MOBILE STICKY TAB SWAPPER */}
-      <div className="col-span-12 lg:hidden sticky top-4 z-50 mx-4">
-        <div className="flex bg-zinc-900/90 backdrop-blur-xl p-1.5 rounded-2xl border border-zinc-700 shadow-2xl">
-          <button onClick={() => setTabView('edit')} className={`flex-1 py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all duration-300 ${tabView === 'edit' ? 'bg-pink-500 text-white shadow-lg scale-[1.02]' : 'text-zinc-400 hover:text-zinc-200'}`}>
-            ✏️ Edit Surprise
-          </button>
-          <button onClick={() => setTabView('preview')} className={`flex-1 py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all duration-300 ${tabView === 'preview' ? 'bg-pink-500 text-white shadow-lg scale-[1.02]' : 'text-zinc-400 hover:text-zinc-200'}`}>
-            <Eye size={16} /> Live Preview
-          </button>
+      {activeStep<7 && <div className={studio.tabs}>
+        <button aria-pressed={tabView==='edit'} onClick={()=>{setTabView('edit');setPlayPreview(false)}}>Edit gift</button>
+        <button aria-pressed={tabView==='preview'} onClick={()=>setTabView('preview')}><Eye size={16}/> Live preview</button>
+      </div>}
+      <div className={studio.editor} data-hidden={tabView==='preview' && activeStep<7}>
+        <div className={studio.eyebrow}><Sparkles size={15}/>
+          {activeStep<7 ? 'Step '+activeStep+' of 6 · '+steps[activeStep-1] : 'Your WishMaker gift'}
         </div>
-      </div>
-
-      {/* LEFT PANE - BUILDER FORM */}
-      <div className={`col-span-12 lg:col-span-7 space-y-6 ${tabView === 'preview' ? 'hidden lg:block' : 'block px-4 lg:px-0'}`}>
-        
-        {/* 👑 ADMIN BADGE HIGHLIGHT */}
-        {isBoss && (
-          <div className="bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/30 text-amber-600 dark:text-amber-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold font-mono shadow-sm">
-            👑 BOSS MODE ACTIVE - YOU HAVE UNLIMITED FREE ACCESS
-          </div>
-        )}
-
-        {/* 🔥 GUEST WELCOME BANNER */}
-        {!user && (
-          <div className="bg-gradient-to-r from-amber-500/10 via-pink-500/10 to-rose-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
-            ✨ Try the creator and preview for free. Sign in only when you&apos;re ready to save and share.
-          </div>
-        )}
-
-        {/* 🔥 24-HOUR TRIAL BADGE HIGHLIGHT */}
-        {user && !isBoss && !isPremium && isTrialActive && (
-          <div className="bg-gradient-to-r from-pink-500/10 to-rose-500/10 border border-pink-500/30 text-pink-600 dark:text-pink-400 p-3 rounded-2xl flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
-            ⏳ 24-HR FREE TRIAL ACTIVE: {trialHoursLeft} Hours Left! Create unlimited surprises.
-          </div>
-        )}
-        
-        {activeStep < 7 && (
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 p-4 rounded-3xl shadow-sm">
-            <div className="flex justify-between items-center mb-3">
-              <span className="text-[10px] md:text-xs font-bold text-zinc-400 uppercase tracking-wider">Build Progress</span>
-              <span className="text-[10px] md:text-xs font-black text-pink-500 bg-pink-500/10 px-3 py-1 rounded-full">Step {activeStep} of 6</span>
-            </div>
-            <div className="flex gap-2">
-              {[1, 2, 3, 4, 5, 6].map((s) => (
-                <button key={s} aria-label={`Step ${s}`} aria-current={s === activeStep ? "step" : undefined} disabled={s >= activeStep} onClick={() => s < activeStep ? setActiveStep(s) : null} className={`h-2.5 flex-grow rounded-full transition-all duration-500 ${s <= activeStep ? 'bg-gradient-to-r from-pink-500 to-rose-500 shadow-md shadow-pink-500/20' : 'bg-zinc-200 dark:bg-zinc-800'}`} />
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 p-4 sm:p-5 md:p-8 rounded-[2rem] shadow-xl min-h-[420px] sm:min-h-[500px] flex flex-col justify-between">
+        <h1 className={studio.title}>{titles[activeStep-1][0]}<em>{titles[activeStep-1][1]}</em></h1>
+        {activeStep<7 && <div className={studio.progress}>
+          {steps.map((title,i)=><button key={title} aria-label={'Step '+(i+1)+' '+title} title={title}
+            disabled={i+1>=activeStep} aria-current={i+1===activeStep?'step':undefined}
+            data-done={i+1<=activeStep} onClick={()=>advance(i+1)}/>)}
+        </div>}
+        {user && !isBoss && !isPremium && isTrialActive && <p className={studio.helper}>Free trial · {trialHoursLeft} hours left</p>}
+        <div className={studio.form} data-step={activeStep}>
           <AnimatePresence mode="wait">
             
             {/* STEP 1: CHOOSE OCCASION */}
             {activeStep === 1 && (
               <motion.div key="step1" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-6 flex-grow">
-                <div className="text-center mb-6">
-                  <h3 className="text-2xl md:text-3xl font-black text-zinc-950 dark:text-white">What are we celebrating? 🎉</h3>
-                  <p className="text-sm text-zinc-500 mt-2">Choose an occasion to load the perfect theme & message.</p>
-                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 md:gap-4">
                   {[
                     { id: 'diwali', icon: '🪔', label: 'Diwali Special', color: 'bg-amber-500' },
@@ -846,13 +821,13 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
                     { id: 'anniversary', icon: '💍', label: 'Anniversary', color: 'bg-rose-500' },
                     { id: 'valentines', icon: '❤️', label: 'Love / Couple', color: 'bg-red-500' },
                     { id: 'rakshabandhan', icon: '🏵️', label: 'Sibling / Bestie', color: 'bg-orange-500' },
-                    { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600', badge: isDecember ? 'IN SEASON 🎄' : undefined },
+                    { id: 'christmas', icon: '🎄', label: 'Christmas', color: 'bg-emerald-600', badge: isDecember ? 'In season' : undefined },
                     { id: 'newyear', icon: '🎆', label: 'New Year', color: 'bg-amber-500' },
                     { id: 'askout', icon: '💌', label: 'Ask Someone Out', color: 'bg-rose-500' },
                   ].map((event) => (
                     <button key={event.id} aria-pressed={eventType === event.id} onClick={() => handleOccasionChange(event.id as EventType)} className={`relative flex flex-col items-center justify-center p-5 rounded-3xl border-2 transition-all duration-300 ${eventType === event.id ? 'border-pink-500 bg-pink-50/10 dark:bg-zinc-800 scale-[1.02] shadow-xl' : 'border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/50'}`}>
                       {event.badge && (
-                        <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow">
+                        <span className="absolute whitespace-nowrap -top-2.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[9px] font-black px-2.5 py-0.5 rounded-full shadow">
                           {event.badge}
                         </span>
                       )}
@@ -871,27 +846,27 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
                 <h3 className="text-xl font-black flex items-center gap-2"><User className="text-pink-500" /><span>Basic Info</span></h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2">Recipient&apos;s Name *</label>
+                    <label className="block text-xs font-bold text-zinc-500 mb-2">Their name</label>
                     <input aria-label="Recipient name" type="text" value={name} onChange={(e) => handleRecipientNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-zinc-500 mb-2">Your Name (Sender) *</label>
+                    <label className="block text-xs font-bold text-zinc-500 mb-2">Your name</label>
                     <input aria-label="Sender name" type="text" value={senderName} onChange={(e) => handleSenderNameChange(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
                   </div>
                 </div>
                 <div>
                   {(!name.trim() || !senderName.trim()) && <p role="alert" className="mb-2 text-rose-500">Enter both names to continue.</p>}
-                  <label htmlFor="unlock-date" className="block text-xs font-bold text-zinc-500 mb-2">Open on (recipient&apos;s local date)</label>
-                  <input id="unlock-date" type="date" min={getLocalDateValue()} value={birthdayDate} onChange={(e) => setBirthdayDate(e.target.value)} className="w-full sm:max-w-xs px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
-                  <p className="mt-2 text-xs leading-relaxed text-zinc-500">The surprise opens at midnight in the recipient&apos;s time zone on this date. Choose today for immediate access.</p>
+                  <label htmlFor="unlock-date" className="block text-xs font-bold text-zinc-500 mb-2">Open on</label>
+                  <input id="unlock-date" type="date" min={getLocalDateValue()} value={birthdayDate} onChange={(e) => setBirthdayDate(e.target.value)} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 font-bold" />
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-500">Choose today for instant access, or a future date for midnight in their time zone.</p>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-zinc-500 mb-2">Intro Sparkle Text</label>
-                  <textarea value={intro} onChange={(e) => setIntro(e.target.value)} rows={2} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 resize-none" />
+                  <label className="block text-xs font-bold text-zinc-500 mb-2" htmlFor="intro">Opening note</label>
+                  <textarea id="intro" value={intro} onChange={(e) => setIntro(e.target.value)} rows={2} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 resize-none" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-zinc-500 mb-2">Main Greeting Message</label>
-                  <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={3} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 resize-none" />
+                  <label className="block text-xs font-bold text-zinc-500 mb-2" htmlFor="message">Your greeting</label>
+                  <textarea id="message" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} className="w-full px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border-none rounded-2xl text-sm focus:ring-2 focus:ring-pink-500 resize-none" />
                 </div>
               </motion.div>
             )}
@@ -936,7 +911,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             {activeStep === 4 && (
               <motion.div key="step4" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><ImageIcon className="text-pink-500" /><span>Photo Gallery</span></h3>
-                <PhotoUploader onBusy={setReadingPhotos} photos={photos} onChange={setPhotos} />
+                <PhotoUploader onBusy={setReadingPhotos} photos={photos} onChange={next=>{setPhotos(next);setPreviewScene(typeof next==="function" || next.length?4:0)}} />
               </motion.div>
             )}
 
@@ -944,7 +919,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             {activeStep === 5 && (
               <motion.div key="step5" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><Calendar className="text-pink-500" /><span>Memory Timeline</span></h3>
-                <MemoryEditor memories={memories} onChange={setMemories} />
+                <MemoryEditor memories={memories} onChange={next=>{setMemories(next);setPreviewScene(next.length?5:0)}} />
               </motion.div>
             )}
 
@@ -1067,103 +1042,52 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
 
           {/* Navigation Buttons */}
           {activeStep < 7 && (
-            <div className="hidden lg:flex justify-between items-center pt-6 mt-8 border-t border-zinc-100 dark:border-zinc-800">
-              <button onClick={() => setActiveStep((prev) => Math.max(1, prev - 1))} disabled={activeStep === 1} className="flex items-center gap-2 text-sm font-bold px-5 py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 disabled:opacity-30 transition-all">
+            <div className={studio.actions}>
+              <button onClick={()=>advance(activeStep-1)} disabled={activeStep === 1} className="flex items-center gap-2 text-sm font-bold px-5 py-3 rounded-2xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 disabled:opacity-30 transition-all">
                 <ArrowLeft size={16} /><span>Back</span>
               </button>
               {activeStep < 6 ? (
-                <button disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30 active:scale-95 transition-all">
+                <button disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={()=>advance(activeStep+1)} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30 active:scale-95 transition-all">
                   <span>Continue</span><ArrowRight size={16} />
                 </button>
               ) : (
                 <button onClick={handleGenerate} disabled={isGenerating} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-all animate-pulse">
                   <CheckCircle size={16} />
-                  <span>{isGenerating ? 'Publishing…' : user ? 'Generate Surprise! 🚀' : 'Save & Generate Link! ✨'}</span>
+                  <span>{isGenerating ? 'Publishing…' : user ? 'Create gift link' : 'Sign in to share'}</span>
                 </button>
               )}
             </div>
           )}
         </div>
 
-        {activeStep < 7 && (
-          <div
-            className="fixed inset-x-0 bottom-0 z-[60] border-t border-zinc-200/80 bg-white/95 px-4 pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/95 lg:hidden"
-            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.75rem)' }}
-          >
-            <div className="mx-auto flex max-w-xl items-center gap-3">
-              <button
-                onClick={() => setActiveStep((prev) => Math.max(1, prev - 1))}
-                disabled={activeStep === 1}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 text-sm font-bold text-zinc-800 disabled:opacity-40 dark:bg-zinc-800 dark:text-white"
-              >
-                <ArrowLeft size={16} /><span>Back</span>
-              </button>
-              <span className="flex-1 text-center text-xs font-bold text-zinc-500">Step {activeStep} of 6</span>
-              {activeStep < 6 ? (
-                <button
-                  disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={() => setActiveStep((prev) => Math.min(6, prev + 1))}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 px-5 text-sm font-black text-white shadow-lg shadow-pink-900/20"
-                >
-                  <span>Continue</span><ArrowRight size={16} />
-                </button>
-              ) : (
-                <button
-                  onClick={handleGenerate}
-                  disabled={isGenerating}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-4 text-sm font-black text-white shadow-lg shadow-emerald-900/20"
-                >
-                  <CheckCircle size={16} /><span>{isGenerating ? 'Publishing…' : user ? 'Generate' : 'Save & Share'}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        {!user && activeStep<7 && <p className={studio.helper}>Free to preview · Sign in to invite friends or share your gift</p>}
       </div>
-
-      {/* RIGHT PANE - SMARTPHONE SIMULATOR */}
-      <div className={`col-span-12 lg:col-span-5 ${tabView === 'edit' ? 'hidden lg:block' : 'block px-4 lg:px-0'}`}>
-        <div className="sticky top-24 lg:top-6 flex flex-col items-center w-full">
-          
-          <div className="w-full max-w-[400px] flex items-center justify-between mb-4 bg-white dark:bg-zinc-900 p-4 rounded-2xl shadow-sm border border-zinc-100 dark:border-zinc-800">
-            <div className="flex items-center gap-1.5 text-xs font-black text-zinc-800 dark:text-white uppercase tracking-wider">
-              <Smartphone size={16} className="text-pink-500" /><span>Preview</span>
-            </div>
-            <select value={previewScene} onChange={(e) => setPreviewScene(parseInt(e.target.value))} className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg text-xs font-bold border-none focus:ring-2 focus:ring-pink-500 outline-none cursor-pointer">
+      <aside className={studio.preview} data-hidden={tabView==='edit'}>
+        <div className={studio.toolbar}>
+          <span><Eye size={16}/> Live preview</span>
+            <select aria-label="Preview scene" value={previewScene} onChange={(e) => {setPlayPreview(true);setPreviewScene(Number(e.target.value))}} className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-lg text-xs font-bold border-none focus:ring-2 focus:ring-pink-500 outline-none cursor-pointer">
               {locked && <option value={-1}>Secret password</option>}
-              <option value={0}>0: Gatekeeper</option>
-              <option value={1}>1: Intro Gift</option><option value={2}>2: Name Reveal</option>
-              <option value={3}>3: Greeting</option> {eventType === 'birthday' && <option value={9}>Cut the cake</option>}
-              {photos.length > 0 && <option value={4}>4: Photo prints</option>}
+              <option value={0}>Envelope</option>
+              <option value={1}>Intro gift</option><option value={2}>Name reveal</option>
+              <option value={3}>Greeting</option> {eventType === 'birthday' && <option value={9}>Cut the cake</option>}
+              {photos.length > 0 && <option value={4}>Photo prints</option>}
               {flow.puzzle === 10 && <option value={10}>Photo puzzle</option>}
-              <option value={5}>5: Timeline</option><option value={6}>6: Letter</option>
+              <option value={5}>Timeline</option><option value={6}>Letter</option>
                {wishes.length>0 && <option value={12}>Group wishes</option>}
               {scratch.trim() && <option value={11}>Scratch card</option>}
-              <option value={7}>7: Gift</option><option value={8}>8: Final</option>
+              <option value={7}>Gift</option><option value={8}>Finale</option>
             </select>
           </div>
 
-          <div className="relative w-full max-w-[400px] lg:max-w-[340px] h-[70vh] lg:h-auto lg:aspect-[9/18] bg-zinc-950 rounded-[2rem] lg:rounded-[3rem] p-1.5 lg:p-3 shadow-2xl border-4 lg:border-[8px] border-zinc-800 overflow-hidden flex flex-col">
-            
-            <div className="hidden lg:flex absolute top-4 left-1/2 -translate-x-1/2 h-5 w-32 bg-zinc-900 rounded-full z-30 items-center justify-center gap-2">
-              <span className="w-2 h-2 bg-zinc-800 rounded-full" /><span className="w-10 h-1.5 bg-zinc-800 rounded-full" />
-            </div>
-
-            <div className={`flex-grow rounded-[1.5rem] lg:rounded-[2.2rem] overflow-hidden relative overflow-y-auto scrollbar-none flex flex-col justify-between ${activeThemeConfig?.bgClass || 'bg-zinc-900'}`}>
-              
-              <div className="absolute inset-0 pointer-events-none opacity-20">
-                {theme === 'hearts' && <div className="absolute inset-0 flex items-center justify-center text-rose-300 text-6xl">❤️</div>}
-              </div>
-              
-              <div className="flex-grow h-full flex flex-col justify-center transform lg:scale-[0.95] origin-top relative z-10">
-                
+        <div className={studio.stage} style={{backgroundImage:'linear-gradient(#210f2a66,#180c20a6),url('+activeThemeConfig.bgImage+')'}}>
                 {previewScene === -1 && locked ? <GiftLock theme={theme} hint={hint} verify={async value => {
                   if (!password || password.normalize() !== value.normalize()) throw new Error('Try again');
                   return () => setPreviewScene(0);
                 }}/> : <>
                 <Depth theme={theme}/>
-                <MusicPlayer url={musicUrl} isPlaying={previewScene > 0} />
+                <MusicPlayer url={musicUrl} isPlaying={playPreview && previewScene > 0} />
                 
-                {previewScene === 0 && <PreIntro themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(1)} />}
+                {previewScene === 0 && <PreIntro name={name} senderName={senderName} intro={intro} eventType={eventType} onNext={() => {setPlayPreview(true);setPreviewScene(1)}} />}
                 {previewScene === 1 && <BirthdayIntro name={name} eventType={eventType} onOpen={() => setPreviewScene(2)} />}
                 {previewScene === 2 && <NameReveal name={name} eventType={eventType} onNext={() => setPreviewScene(3)} />}
                 {previewScene === 3 && <BirthdayMessage message={message} name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(flow.greeting)} />}
@@ -1172,17 +1096,14 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
         {previewScene === 10 && !photos?.[0] && <button onClick={() => setPreviewScene(6)}>Continue to letter</button>}
         {previewScene === 10 && photos?.[0] && <Puzzle photo={photos[0]} onNext={() => setPreviewScene(6)} />}
         {previewScene === 5 && <MemoryTimeline memories={memories} themeConfig={activeThemeConfig} onNext={() => setPreviewScene(flow.puzzle)} />}
-                {previewScene === 6 && <LetterSection letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(extras)} />}
+                {previewScene === 6 && <LetterSection editing={activeStep===3} letter={letter} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onNext={() => setPreviewScene(extras)} />}
         {previewScene === 12 && <WishWall notes={wishes || []} onNext={() => setPreviewScene(afterNotes)} />}
         {previewScene === 11 && <Scratch text={scratch || ''} onNext={() => setPreviewScene(afterLetter)} />}
                 {previewScene === 7 && <GiftBox themeConfig={activeThemeConfig} name={name} eventType={eventType} onNext={() => setPreviewScene(8)} />}
                 {previewScene === 8 && <FinalSurprise name={name} senderName={senderName} themeConfig={activeThemeConfig} eventType={eventType} onReplay={() => setPreviewScene(1)} slug="demo-preview" />}
                 </>}
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
+      </aside>
     </div>
   );
 };

@@ -1,0 +1,56 @@
+.studio{min-height:100dvh;background:radial-gradient(ellipse at 72% 43%,#39112477,transparent 64%),#09090b;color:#fff8ed;color-scheme:dark}
+.content{max-width:1230px;margin:auto;padding:34px 32px 80px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6%;align-items:start}
+.editor,.preview{min-width:0}
+.eyebrow,.toolbar span{display:flex;align-items:center;gap:9px;font:bold 11px/1.5 Arial;letter-spacing:2px;text-transform:uppercase;color:#ff9ac9}
+.title{font:normal clamp(48px,5.1vw,72px)/1.04 Georgia,serif;letter-spacing:-.06em;margin:15px 0;color:#fff8ed}
+.title em{color:#ff99bc}
+.progress{display:flex;gap:7px;margin-bottom:14px}
+.progress button{flex:1;padding:10px 0}
+.progress button:before{content:'';display:block;border-radius:8px;height:4px;background:#362833}
+.progress button[data-done=true]:before{background:#ff99bc}
+.studio button:enabled{cursor:pointer}
+.helper{font:13px/1.5 Arial;color:#bcb3c1;text-align:center;margin:12px auto}
+.form>div>h3:first-child{display:none}
+.form :is(label,[class~="text-zinc-900"],[class~="text-zinc-700"],[class~="text-zinc-800"]){color:#eee5ed}
+.form label{font-size:13px}
+.form :is(p,span,div)[class~="text-zinc-500"],.form [class~="text-zinc-400"]{color:#c4b9c5}
+.form :is([class~="bg-zinc-50"],[class~="bg-white"],[class~="bg-zinc-100"],[class~="bg-pink-50/80"]){background:#221a23;color:#fff8ed}
+.form :is([class~="border-zinc-200"],[class~="border-zinc-300"]){border-color:#493946}
+.form [aria-pressed=true]{background:#461f33;color:#ffb4ce;border-color:#ff99bc}
+.form :is(input:not([type=checkbox],[type=radio],[type=file],[type=range]),textarea,select),.toolbar select{display:block;min-width:0;max-width:100%;background:#211c25;border:1px solid #49404c;border-radius:14px;color:white;padding:12px 14px;font:16px/1.4 Arial}
+.form :is(input,textarea,select):focus{outline:2px solid #ff99bc;box-shadow:none}
+.form textarea{resize:vertical}
+.form[data-step="2"]>div>div{margin-bottom:15px;gap:14px}
+.actions{display:flex;gap:12px;margin-top:21px}
+.actions button{animation:none;background:#241c25;color:#fff8ed;box-shadow:none;justify-content:center;min-height:53px;padding:12px 18px}
+.actions button:last-child{flex:1;background:#ff98b9;color:#310d21;font:bold 16px Arial}
+.actions button:last-child:hover{background:#ffc0d9}
+.actions button:disabled{opacity:.48}
+.actions button:first-child:disabled{display:none}
+.preview{position:sticky;top:18px}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin:0 4px 14px;gap:6px}
+.toolbar select{font:bold 13px Arial;border-radius:30px;padding:9px 12px;max-width:55%}
+.stage{height:clamp(520px,73dvh,650px);position:relative;isolation:isolate;background-size:cover;background-position:center;overflow:auto;display:flex;flex-direction:column;border-radius:36px;border:1px solid #ffffff35;text-align:center;color:white}
+.envelopeStage{position:relative;width:100%;height:100%;min-height:480px;flex-shrink:0;text-align:center}
+.envelopeStage>span{display:block;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.envelopeStage button strong{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.envelopeStage button[aria-expanded=true]>span:first-child>span:first-child{max-height:245px}
+.envelopeStage button[aria-expanded=true] strong{white-space:normal}
+.later{position:absolute;bottom:1%;left:50%;transform:translateX(-50%);font-size:13px;color:white;text-decoration:underline}
+.tabs{display:none}
+@media(max-width:950px){
+.content{max-width:620px;padding:0 20px 48px}
+.layout{display:block}
+.tabs{display:flex;position:sticky;top:0;z-index:20;background:#100d11;padding:6px;border-radius:17px;margin:6px 0 27px;border:1px solid #392b36}
+.tabs button{display:flex;flex:1;gap:6px;justify-content:center;align-items:center;padding:10px;border-radius:12px;color:#d3cad2;font:bold 14px Arial}
+.tabs button[aria-pressed=true]{background:#ff98b9;color:#310d21}
+.editor[data-hidden=true],.preview[data-hidden=true]{display:none}
+.preview{position:static}
+.title{font-size:clamp(39px,10.8vw,60px)}
+.stage{border-radius:26px;height:clamp(485px,68dvh,590px)}
+.toolbar span{letter-spacing:1px;font-size:10px}
+.actions button{padding:12px}
+.form[data-step="2"]>div>div:first-of-type{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.envelopeStage *{transition:none!important}}

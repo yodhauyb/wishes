@@ -18,7 +18,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = ({ selected, onChange
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {themes.map((theme) => (
         <button
-          key={theme.id}
+          key={theme.id} aria-pressed={selected===theme.id}
           onClick={() => onChange(theme.id as ThemeType)}
           className={`relative flex items-center gap-3 p-4 rounded-2xl border-2 text-left transition-all duration-300 ${
             selected === theme.id 
