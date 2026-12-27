@@ -1,49 +1,22 @@
-import { NextResponse } from 'next/server';
-import Razorpay from 'razorpay';
-
-// Lazily initialized so the build doesn't fail when Razorpay env vars are absent
-let razorpay: Razorpay | null = null;
-function getRazorpay(): Razorpay {
-  if (!razorpay) {
-    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
-      throw new Error('Razorpay keys are not configured');
-    }
-    razorpay = new Razorpay({
-      key_id: process.env.RAZORPAY_KEY_ID,
-      key_secret: process.env.RAZORPAY_KEY_SECRET,
-    });
-  }
-  return razorpay;
-}
+import {checkout} from '../checkout';
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { isPromoApplied } = body;
-
-    let amount = 4900; // ₹49 in paise
-
-    if (isPromoApplied === true) {
-      amount = 2450; // ₹24.50 in paise
-    }
-
-    const order = await getRazorpay().orders.create({
-      amount,
-      currency: "INR",
-      receipt: `receipt_${crypto.randomUUID()}`,
-    });
-
-    return NextResponse.json({
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-    });
-  } catch (error: unknown) {
-    console.error("Razorpay Create Order Error:", error);
-
-    return NextResponse.json(
-      { error: "Unable to create payment order." },
-      { status: 500 }
-    );
+    const session = await checkout(req);
+    if (!session) return Response.json({error:'Sign in again'},{status:401});
+    const {db,uid,gateway,key_id} = session;
+    const body = await req.json().catch(()=>null);
+    if (typeof body?.promoCode !== 'string') return Response.json({error:'Refresh checkout'},{status:400});
+    const code = body.promoCode.trim().toUpperCase();
+    if (code && code !== 'YODHAAI') return Response.json({error:'Invalid code'},{status:400});
+    const amount = code ? 2450 : 4900;
+    const {data:profile,error} = await db.from('user_profiles').select('id,premium_until').eq('id',uid).single();
+    if (error || !profile) return Response.json({error:'Profile unavailable'},{status:503});
+    const order = await gateway.orders.create({amount,currency:'INR',receipt:crypto.randomUUID()});
+    const saved = await db.from('wm_orders').insert({order_id:order.id,owner:uid,amount});
+    if (saved.error) throw Error('Could not save order');
+    return Response.json({orderId:order.id,amount,currency:'INR',key:key_id});
+  } catch {
+    return Response.json({error:'Checkout unavailable'},{status:503});
   }
 }

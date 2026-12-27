@@ -138,7 +138,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   const [showLoginModal, setShowLoginModal] = useState(false);
   
   const supabase = useMemo(() => createClient(), []);
-  const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+
 
   // 📝 2. Form States
   const [eventType, setEventType] = useState<EventType>(initialEventType);
@@ -602,10 +602,15 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
         return;
       }
 
+      const authHeaders = async () => {
+        const {data:{session}} = await supabase.auth.getSession();
+        if (!session || session.user.id !== user.id) throw Error('Sign in again');
+        return {'Content-Type':'application/json', Authorization:'Bearer '+session.access_token};
+      };
       const res = await fetch('/api/create-order', { 
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isPromoApplied: discountApplied })
+        headers: await authHeaders(),
+        body: JSON.stringify({ promoCode: discountApplied ? promoCode : '' })
       });
       
       const data = await res.json();
@@ -617,30 +622,24 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
       }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, 
-        amount: discountApplied ? 2450 : 4900, 
+        key: data.key,
+        amount: data.amount,
         currency: "INR",
         name: "WishMaker Pro",
         description: "1 Year Unlimited Surprises",
         order_id: data.orderId,
         handler: async function (response: any) {
-          const verifyRes = await fetch('/api/verify-payment', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(response)
-          });
-          const verifyData = await verifyRes.json();
-          
-          if (verifyData.success) {
-            await supabase
-              .from('user_profiles')
-              .update({ is_premium: true })
-              .eq('id', user.id);
-              
-            setUserProfile((prev: any) => ({ ...prev, is_premium: true }));
-            alert("Payment Successful! You are now a PRO user. ✨");
-          } else {
-            alert("Payment verification failed!");
+          try {
+            const res = await fetch('/api/verify-payment', {
+              method: 'POST', headers: await authHeaders(), body: JSON.stringify(response)
+            });
+            const result = await res.json();
+            if (!res.ok || !result.success) throw Error('Payment pending');
+            setUserProfile((prev:any)=>({...prev,is_premium:true,premium_until:result.until}));
+            setCurrentTimestamp(Date.now());
+            alert('Payment confirmed. Your annual plan is active.');
+          } catch {
+            alert('Confirmation pending. Please do not pay again. Contact support with order '+data.orderId);
           }
         },
         prefill: { email: user?.email },
@@ -673,8 +672,8 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   }
 
   // 👑 BOSS & 24-HOUR TRIAL LOGIC
-  const isBoss = Boolean(adminEmail && user?.email && user.email === adminEmail);
-  const isPremium = userProfile?.is_premium;
+  const isBoss = user?.app_metadata?.wishmaker_admin === true;
+  const isPremium = userProfile?.is_premium && (!userProfile.premium_until || Date.parse(userProfile.premium_until)>currentTimestamp);
   
   const signupTimestamp = userProfile?.created_at ? Date.parse(userProfile.created_at) : 0;
   const diffInHours = signupTimestamp && currentTimestamp
@@ -719,7 +718,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
                 type="text"
                 placeholder="Promo Code (YODHAAI)"
                 value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
+                onChange={(e) => {setPromoCode(e.target.value);setDiscountApplied(false)}}
                 className="flex-1 px-4 py-3 bg-zinc-50 dark:bg-zinc-800 border border-pink-500/30 rounded-xl text-sm focus:ring-2 focus:ring-pink-500 font-bold outline-none"
               />
               <button
