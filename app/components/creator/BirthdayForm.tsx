@@ -17,7 +17,6 @@ import { GoogleLogin } from '../ui/GoogleLogin';
 
 import { BirthdayData, Photo, Memory, ThemeType, EventType } from '../../types/birthday';
 import { THEME_CONFIGS } from '@/app/lib/themes';
-import { DEMO_BIRTHDAY } from '@/app/lib/birthdayStorage';
 import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from '@/app/lib/draftStorage';
 
 // Import builder parts
@@ -161,8 +160,8 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   const customMusicCheckRef = useRef<(() => void) | null>(null);
 
   const [readingPhotos,setReadingPhotos]=useState(false);
-  const [photos, setPhotos] = useState<Photo[]>(DEMO_BIRTHDAY.photos);
-  const [memories, setMemories] = useState<Memory[]>(DEMO_BIRTHDAY.memories);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [memories, setMemories] = useState<Memory[]>([]);
 
   const [activeStep, setActiveStep] = useState(initialStep);
   const [draftReady, setDraftReady] = useState(false);
@@ -180,6 +179,9 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
   const [tabView, setTabView] = useState<'edit' | 'preview'>('edit');
   const [playPreview,setPlayPreview]=useState(false);
   const [previewScene, setPreviewScene] = useState<number>(0);
+  useEffect(() => {
+    if (activeStep === 4) setPreviewScene(photos.length ? 4 : 0);
+  }, [activeStep, photos.length]);
 
   // 👇 PROMO CODE STATES 👇
   const [promoCode, setPromoCode] = useState('');
@@ -911,7 +913,8 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             {activeStep === 4 && (
               <motion.div key="step4" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><ImageIcon className="text-pink-500" /><span>Photo Gallery</span></h3>
-                <PhotoUploader onBusy={setReadingPhotos} photos={photos} onChange={next=>{setPhotos(next);setPreviewScene(typeof next==="function" || next.length?4:0)}} />
+                <p className="text-sm leading-relaxed text-zinc-400">Photos are optional. Your words are enough to make this gift personal.</p>
+                <PhotoUploader onBusy={setReadingPhotos} photos={photos} onChange={setPhotos} />
               </motion.div>
             )}
 
@@ -919,6 +922,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             {activeStep === 5 && (
               <motion.div key="step5" initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} className="space-y-4 flex-grow">
                 <h3 className="text-xl font-black flex items-center gap-2"><Calendar className="text-pink-500" /><span>Memory Timeline</span></h3>
+                <p className="text-sm leading-relaxed text-zinc-400">Memories are optional too. Add a story or continue to the finishing touches.</p>
                 <MemoryEditor memories={memories} onChange={next=>{setMemories(next);setPreviewScene(next.length?5:0)}} />
               </motion.div>
             )}
@@ -1048,7 +1052,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
               </button>
               {activeStep < 6 ? (
                 <button disabled={readingPhotos || (activeStep === 2 && (!name.trim() || !senderName.trim()))} onClick={()=>advance(activeStep+1)} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-lg shadow-pink-500/30 active:scale-95 transition-all">
-                  <span>Continue</span><ArrowRight size={16} />
+                  <span>{activeStep === 4 && photos.length === 0 ? 'Skip photos' : activeStep === 5 && memories.length === 0 ? 'Skip memories' : 'Continue'}</span><ArrowRight size={16} />
                 </button>
               ) : (
                 <button onClick={handleGenerate} disabled={isGenerating} className="flex items-center gap-2 text-sm font-black px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30 active:scale-95 transition-all animate-pulse">
@@ -1072,7 +1076,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
               <option value={3}>Greeting</option> {eventType === 'birthday' && <option value={9}>Cut the cake</option>}
               {photos.length > 0 && <option value={4}>Photo prints</option>}
               {flow.puzzle === 10 && <option value={10}>Photo puzzle</option>}
-              <option value={5}>Timeline</option><option value={6}>Letter</option>
+              {memories.length > 0 && <option value={5}>Timeline</option>}<option value={6}>Letter</option>
                {wishes.length>0 && <option value={12}>Group wishes</option>}
               {scratch.trim() && <option value={11}>Scratch card</option>}
               <option value={7}>Gift</option><option value={8}>Finale</option>

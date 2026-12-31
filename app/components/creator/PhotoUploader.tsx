@@ -173,7 +173,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
         {photos.length === 0 ? (
           <div className="text-center py-8 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl text-zinc-400 dark:text-zinc-600">
             <ImageIcon size={36} className="mx-auto mb-2 opacity-40" />
-            <p className="text-sm">No photos added yet. Upload or pick a preset above.</p>
+            <p className="text-sm">No photos needed. You can skip this step. Upload or pick a preset above.</p>
           </div>
         ) : (
           <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
