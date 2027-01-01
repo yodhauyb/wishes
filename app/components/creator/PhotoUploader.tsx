@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { Camera, Trash2, ArrowUp, ArrowDown, Plus, Image as ImageIcon } from 'lucide-react';
 import { Photo } from '../../types/birthday';
+import { compressUploadedPhoto } from '../../lib/photoCompression';
 
 interface PhotoUploaderProps {
   photos: Photo[];
@@ -33,22 +34,26 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
     const batch = files.filter(file => file.type.startsWith('image/')).slice(0, 15 - photos.length);
     setReading(true);
     onBusy(true);
-    setNotice('Preparing photos…');
+    setNotice('Optimizing photos…');
     try {
-      const results = await Promise.allSettled(batch.map(file => new Promise<Photo>((resolve,reject) => {
-        const reader = new FileReader();
-        reader.onerror = reader.onabort = () => reject(new Error('Photo unavailable'));
-        reader.onload = () => resolve({
-          id: 'photo-' + crypto.randomUUID(),
-          url: String(reader.result),
-          caption: captionInput.trim() || 'Special memory! ✨'
-        });
-        reader.readAsDataURL(file);
-      })));
-      const added = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+      const added: Photo[] = [];
+      let savedBytes = 0;
+      const failures: string[] = [];
+      for (let i=0; i<batch.length; i++) {
+        setNotice('Optimizing photo '+(i+1)+' of '+batch.length+'…');
+        try {
+          const optimized = await compressUploadedPhoto(batch[i]);
+          savedBytes += Math.max(0,optimized.originalBytes-optimized.optimizedBytes);
+          added.push({id:'photo-'+crypto.randomUUID(),url:optimized.url,caption:captionInput.trim()||'Special memory! ✨'});
+        } catch(error) {
+          failures.push(error instanceof Error ? error.message : 'Photo unavailable');
+        }
+      }
       onChange(current => [...current,...added].slice(0,15));
       if (added.length) setCaptionInput('');
-      setNotice(added.length === files.length ? '' : 'Some images could not be added. Check the file type and 15-photo limit.');
+      const sizeNote = added.length && savedBytes>0 ? 'Photos optimized for faster sharing ('+Math.round(savedBytes/1024)+' KB saved).' : '';
+      const failureNote = added.length !== files.length ? (failures[0] || 'Some images exceed the 15-photo limit or were not supported.') : '';
+      setNotice([sizeNote,failureNote].filter(Boolean).join(' '));
     } finally {
       setReading(false);
       onBusy(false);
@@ -108,7 +113,7 @@ export const PhotoUploader: React.FC<PhotoUploaderProps> = ({ photos, onChange, 
         />
 
         <label className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
-          Add up to 15 photos
+          Add up to 15 photos (automatically optimized)
         </label>
         
         {notice && <p role="status">{notice}</p>}

@@ -18,6 +18,7 @@ import { GoogleLogin } from '../ui/GoogleLogin';
 import { BirthdayData, Photo, Memory, ThemeType, EventType } from '../../types/birthday';
 import { THEME_CONFIGS } from '@/app/lib/themes';
 import { clearLocalDraft, loadLocalDraft, saveLocalDraft } from '@/app/lib/draftStorage';
+import { inlineMediaBytes, MAX_INLINE_MEDIA_BYTES } from '@/app/lib/photoCompression';
 
 // Import builder parts
 import { ThemeSelector } from './ThemeSelector';
@@ -518,6 +519,12 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
 
     if (!name.trim() || !senderName.trim()) {setActiveStep(2);return;}
     if (readingPhotos) return;
+    const inlineBytes = photos.reduce((n, photo) => n + inlineMediaBytes(photo.url), 0)
+      + memories.reduce((n, memory) => n + inlineMediaBytes(memory.photoUrl), 0);
+    if (inlineBytes > MAX_INLINE_MEDIA_BYTES) {
+      alert('Your draft has large older photos. Please remove or re-add those photos to optimize them before sharing. Your draft has not been deleted.');
+      return;
+    }
     if (locked && lockError(password, hint)) {
       alert(lockError(password, hint));
       return;
