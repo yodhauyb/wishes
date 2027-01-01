@@ -576,6 +576,14 @@ export default function HomePage() {
                 >
                   Contact Us
                 </Link>
+
+                <Link
+                  href="/review"
+                  prefetch={false}
+                  className="transition-colors hover:text-pink-400"
+                >
+                  Leave feedback
+                </Link>
               </div>
 
               <a

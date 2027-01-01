@@ -24,6 +24,7 @@ import { ThemeSelector } from './ThemeSelector';
 import { PhotoUploader } from './PhotoUploader';
 import { MemoryEditor } from './MemoryEditor';
 import { QRGenerator } from './QRGenerator';
+import { FeedbackPrompt } from './FeedbackPrompt';
 
 // Import preview scenes & Player
 import { MusicPlayer } from '../birthday/MusicPlayer'; 
@@ -741,6 +742,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             </button>
             
             <p className="text-xs text-zinc-400 mt-4">Secure payment powered by Razorpay</p>
+            <FeedbackPrompt context="trial-ended" />
           </div>
         </div>
       </div>
@@ -1037,6 +1039,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
             {activeStep === 7 && generatedSlug && (
               <motion.div key="step7" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-4 flex-grow">
                 <QRGenerator slug={generatedSlug} locked={publishedLocked} />
+                <FeedbackPrompt context="published" />
                 <div className="text-center pt-6">
                   <button onClick={() => { setGeneratedSlug(null); setScratch(''); setWishes([]); setInvite(''); setActiveStep(1); }} className="text-sm font-bold text-pink-500 hover:text-pink-600 underline">✏️ Create another surprise</button>
                 </div>
@@ -1064,6 +1067,7 @@ export const BirthdayForm: React.FC<{ fromPreview?: boolean; initialEventType: E
           )}
         </div>
 
+        {user && activeStep === 1 && <div className="mt-6"><FeedbackPrompt context="returning" /></div>}
         {!user && activeStep<7 && <p className={studio.helper}>Free to preview · Sign in to invite friends or share your gift</p>}
       </div>
       <aside className={studio.preview} data-hidden={tabView==='edit'}>
